@@ -68,3 +68,6 @@ FRA_AI_Data/scratch/
 # Verification screenshots
 diagram/shots/*.png
 !diagram/shots/sfra-*.png
+.obsidian/
+reports/
+FRA_Technical_QnA_and_Architecture.md 

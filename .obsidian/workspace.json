@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "README.md",
+                "file": "FRA_Technical_QnA_and_Architecture.md",
                 "mode": "preview",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "README"
+              "title": "FRA_Technical_QnA_and_Architecture"
             }
           }
         ]
@@ -187,7 +187,11 @@
   },
   "active": "f2ec4a5a6a558c3e",
   "lastOpenFiles": [
+    "CONTEXT.md",
+    "FRA_Technical_QnA_and_Architecture.md",
     "WAYFINDER_MAP.md",
-    "CONTEXT.md"
+    "DESIGN.md",
+    "PRODUCT.md",
+    "README.md"
   ]
 }
