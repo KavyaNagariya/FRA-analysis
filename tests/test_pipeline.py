@@ -1,10 +1,13 @@
+from pathlib import Path
 import pytest
 import pandas as pd
 from src.pipeline import run_pipeline, PipelineResult
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
 def test_pipeline_single_sweep():
     # Single-sweep file without explicit metadata columns
-    results = run_pipeline("data/raw/fra_healthy.csv")
+    results = run_pipeline(str(PROJECT_ROOT / "data" / "fra_healthy.csv"))
     
     assert "status" in results
     assert "severity" in results
@@ -14,7 +17,7 @@ def test_pipeline_single_sweep():
 
 def test_pipeline_multi_asset_file():
     # Multi-asset file containing multiple sweeps with metadata
-    results = run_pipeline("data/FRA_Mock_Data_Large.csv")
+    results = run_pipeline(str(PROJECT_ROOT / "data" / "FRA_Mock_Data_Large.csv"))
     
     assert isinstance(results, list)
     assert len(results) == 20

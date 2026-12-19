@@ -1,6 +1,9 @@
+from pathlib import Path
 import pytest
 import pandas as pd
 from src.data_loader import detect_columns
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 def test_detect_columns_distinguishes_measurements_and_metadata():
     columns = [
@@ -29,7 +32,7 @@ def test_detect_columns_no_metadata():
 
 def test_load_fra_data_multi_asset_file():
     from src.data_loader import load_fra_data
-    sweeps = load_fra_data("data/FRA_Mock_Data_Large.csv")
+    sweeps = load_fra_data(str(PROJECT_ROOT / "data" / "FRA_Mock_Data_Large.csv"))
     
     assert isinstance(sweeps, list)
     assert len(sweeps) == 20

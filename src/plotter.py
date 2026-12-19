@@ -4,9 +4,11 @@ import matplotlib.pyplot as plt
 import io
 import base64
 import os
+from pathlib import Path
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # Create a directory for plots if it doesn't exist
-PLOT_DIR = "app/static/plots"
+PLOT_DIR = str(PROJECT_ROOT / "app" / "static" / "plots")
 os.makedirs(PLOT_DIR, exist_ok=True)
 
 def generate_comparison_plot(data1, data2, theme='dark'):

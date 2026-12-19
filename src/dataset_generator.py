@@ -1,8 +1,12 @@
 import numpy as np
 import pandas as pd
 import os
+from pathlib import Path
 from src.preprocessor import COMMON_GRID, preprocess_sweep
 from src.model import extract_subband_features
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+TRAINING_FEATURES_PATH = PROJECT_ROOT / "data" / "processed" / "training_features.csv"
 
 def generate_base_response(f, rng):
     magnitude = -20 - 10 * np.log10(f/20 + 1)
@@ -50,9 +54,9 @@ def generate_dataset():
             features_list.append(features)
             
     df = pd.DataFrame(features_list)
-    os.makedirs('data/processed', exist_ok=True)
-    df.to_csv('data/processed/training_features.csv', index=False)
-    print(f"Dataset generated at data/processed/training_features.csv with {len(df)} samples.")
+    os.makedirs(TRAINING_FEATURES_PATH.parent, exist_ok=True)
+    df.to_csv(TRAINING_FEATURES_PATH, index=False)
+    print(f"Dataset generated at {TRAINING_FEATURES_PATH} with {len(df)} samples.")
 
 if __name__ == "__main__":
     generate_dataset()

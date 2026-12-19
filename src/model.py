@@ -3,10 +3,13 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report
+from pathlib import Path
 from sklearn.preprocessing import LabelEncoder
 from src.preprocessor import preprocess_sweep, compute_subband_metrics, COMMON_GRID, slice_subband
 
-MODEL_PATH = "models/trained_model.pkl"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+MODEL_PATH = str(PROJECT_ROOT / "models" / "trained_model.pkl")
+TRAINING_FEATURES_PATH = PROJECT_ROOT / "data" / "processed" / "training_features.csv"
 
 def extract_subband_features(baseline_df, test_df):
     """
@@ -35,7 +38,7 @@ def extract_subband_features(baseline_df, test_df):
     return features
 
 def train_model():
-    df = pd.read_csv("data/processed/training_features.csv")
+    df = pd.read_csv(TRAINING_FEATURES_PATH)
     X = df.drop(columns=['label'])
     y = df['label']
     
@@ -55,7 +58,7 @@ def train_model():
     importances = pd.Series(clf.feature_importances_, index=X.columns).sort_values(ascending=False)
     
     import os
-    os.makedirs("models", exist_ok=True)
+    os.makedirs(Path(MODEL_PATH).parent, exist_ok=True)
     joblib.dump((clf, le), MODEL_PATH)
     
     return report, importances

@@ -1,8 +1,12 @@
 import os
+from pathlib import Path
 import pandas as pd
 from src.data_loader import FRADataIngestor, load_fra_data
 from src.preprocessor import preprocess_sweep
 from src.analyzer import advanced_analysis
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_BASELINE_PATH = PROJECT_ROOT / "data" / "fra_healthy.csv"
 
 class PipelineResult(list):
     """
@@ -44,9 +48,8 @@ def _resolve_baseline_df(baseline_source, fallback_sweep):
         if unwrapped is not None:
             return unwrapped
 
-    default_path = os.path.join("data", "raw", "fra_healthy.csv")
-    if os.path.exists(default_path):
-        unwrapped = _unwrap_data(load_fra_data(default_path))
+    if DEFAULT_BASELINE_PATH.exists():
+        unwrapped = _unwrap_data(load_fra_data(str(DEFAULT_BASELINE_PATH)))
         if unwrapped is not None:
             return unwrapped
 

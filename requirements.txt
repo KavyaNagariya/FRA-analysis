@@ -6,3 +6,5 @@ openpyxl
 scikit-learn
 joblib
 reportlab
+scipy
+SQLAlchemy

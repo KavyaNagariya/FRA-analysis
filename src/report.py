@@ -2,6 +2,7 @@ import os
 import io
 import base64
 from datetime import datetime
+from pathlib import Path
 import pandas as pd
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
@@ -26,6 +27,7 @@ STATUS_PALETTE = {
     "insufficient": colors.HexColor("#64748b")
 }
 DEFAULT_STATUS_COLOR = colors.HexColor("#64748b")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 STATUS_PROTOCOLS = {
     "critical": (
@@ -131,7 +133,7 @@ def generate_report(result, bode_plot=None, output_path=None):
     - str: Absolute or relative path to the generated PDF report.
     """
     if output_path is None:
-        output_path = os.path.join("reports", "report.pdf")
+        output_path = str(PROJECT_ROOT / "reports" / "report.pdf")
         
     out_dir = os.path.dirname(output_path)
     if out_dir:

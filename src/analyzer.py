@@ -120,7 +120,17 @@ def advanced_analysis(healthy_df, uploaded_df):
     
     if not band_ccfs:
         overall_severity = SEVERITY_INSUFFICIENT
-        
+
+    # Exact-identity physics guard: the synthetic RF model is trained with
+    # measurement noise on Healthy samples and zero deviation on unaffected
+    # bands of single-band faults, so identical sweeps must never be escalated
+    # to a fault warning by ML noise bias.
+    valid_mask = h_df["Magnitude"].notna() & u_df["Magnitude"].notna()
+    if band_ccfs and valid_mask.any():
+        raw_max_dev = float(np.max(np.abs(h_df.loc[valid_mask, "Magnitude"].values - u_df.loc[valid_mask, "Magnitude"].values)))
+        if raw_max_dev < 1e-9:
+            ai_fault, ai_confidence = "Healthy", 100.0
+
     # ML severity escalation
     # The deterministic physics floor ensures that ML predictions can escalate severity but never downgrade it.
     ML_FAULT_MAP = {

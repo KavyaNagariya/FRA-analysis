@@ -15,11 +15,9 @@ app = Flask(__name__)
 
 # --- Configure Absolute Paths ---
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "data")
-RAW_DATA_FOLDER = os.path.join(BASE_DIR, "data", "raw")
 REPORT_FOLDER = os.path.join(BASE_DIR, "reports")
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-os.makedirs(RAW_DATA_FOLDER, exist_ok=True) # Ensure raw folder exists
 os.makedirs(REPORT_FOLDER, exist_ok=True)
 
 FLEET_RECORDS = [
@@ -51,7 +49,7 @@ FLEET_RECORDS = [
         "subband_code": "low",
         "corr": 0.8842,
         "shift": 6.2,
-        "filename": "FRA_mock_data.csv",
+        "filename": "fra_faulty.csv",
         "action": "Verify core grounding strap continuity; monitor magnetizing current at next planned outage.",
         "engineer": "D. Chen (FAT Commissioning)"
     },
@@ -99,7 +97,7 @@ FLEET_RECORDS = [
         "subband_code": "high",
         "corr": 0.8912,
         "shift": 5.7,
-        "filename": "FRA_Mock_Data _001.csv",
+        "filename": "FRA_Mock_Data_001.csv",
         "action": "Inspect high-voltage turret connections and test bushing power factor / C1/C2 capacitance.",
         "engineer": "T. Kowalski (Field Diagnostics)"
     },
@@ -185,10 +183,8 @@ def inspect_asset(asset_id):
     target_filename = rec["filename"] if rec else (f"{asset_id}.csv" if not asset_id.endswith(".csv") else asset_id)
     
     file_path = os.path.join(UPLOAD_FOLDER, target_filename)
-    if not os.path.exists(file_path):
-        file_path = os.path.join(RAW_DATA_FOLDER, target_filename)
         
-    baseline_path = os.path.join(RAW_DATA_FOLDER, "fra_healthy.csv")
+    baseline_path = os.path.join(UPLOAD_FOLDER, "fra_healthy.csv")
     if not os.path.exists(baseline_path):
         baseline_path = file_path
 
@@ -287,7 +283,7 @@ def analyze():
         file.save(file_path)
 
         # 2. Baseline logic
-        baseline_path = os.path.join(RAW_DATA_FOLDER, "fra_healthy.csv")
+        baseline_path = os.path.join(UPLOAD_FOLDER, "fra_healthy.csv")
         
         # Fallback: if baseline is missing, use the upload as baseline to prevent 500 error
         if not os.path.exists(baseline_path):

@@ -1,6 +1,7 @@
 import os
 import io
 import base64
+from pathlib import Path
 import pytest
 import pypdf
 from PIL import Image as PILImage
@@ -10,6 +11,8 @@ import numpy as np
 from src.report import generate_report
 from src.plotter import generate_comparison_plot
 from src.pipeline import run_pipeline
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 def create_dummy_base64_image():
     """Generates a simple dummy base64 PNG string."""
@@ -143,7 +146,7 @@ def test_generate_report_handles_insufficient_data(tmp_path):
 
 def test_pipeline_integration_with_report(tmp_path):
     """E2E test: run_pipeline -> generate_comparison_plot -> generate_report."""
-    results = run_pipeline("data/raw/fra_healthy.csv")
+    results = run_pipeline(str(PROJECT_ROOT / "data" / "fra_healthy.csv"))
     result = results[0]
     
     # Check that bode_plot is attached or can be plotted
