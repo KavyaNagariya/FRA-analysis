@@ -31,17 +31,17 @@ COMMON_GRID = make_common_grid()
 # Step 1: Clean
 # ─────────────────────────────────────────────
 def clean_data(df):
-    """Removes invalid entries and sorts by frequency."""
+    """Removes invalid entries, deduplicates in upload order, and stably sorts by frequency."""
     df = df.dropna(subset=["Frequency", "Magnitude"])
-    df = df.sort_values(by="Frequency").reset_index(drop=True)
-    # Drop duplicates on frequency (keep first)
+    # Drop duplicates on frequency in raw upload order (keep first) before sorting
     df = df.drop_duplicates(subset="Frequency", keep="first").reset_index(drop=True)
+    df = df.sort_values(by="Frequency", kind="stable").reset_index(drop=True)
     return df
 
 # ─────────────────────────────────────────────
 # Step 2: Smooth on native grid
 # ─────────────────────────────────────────────
-def smooth_signal(df, window=11, polyorder=3):
+def smooth_signal(df, window=11, polyorder=3, warnings_out=None):
     """Savitzky-Golay on the native frequency grid. Skipped if too few points."""
     if len(df) > window:
         df = df.copy()
@@ -51,12 +51,20 @@ def smooth_signal(df, window=11, polyorder=3):
             print(f"  Smoothing failed: {e}")
     else:
         print(f"  Signal too short ({len(df)} pts) for window {window}. Skipping smoothing.")
+        if warnings_out is not None:
+            warnings_out.append({
+                "code": "smoothing_skipped",
+                "message": (
+                    f"Savitzky-Golay smoothing skipped because sweep has only {len(df)} "
+                    f"points (requires more than {window})."
+                ),
+            })
     return df
 
 # ─────────────────────────────────────────────
 # Step 3: Interpolate to common grid
 # ─────────────────────────────────────────────
-def interpolate_to_common_grid(df, grid=None):
+def interpolate_to_common_grid(df, grid=None, warnings_out=None):
     """
     Interpolation in dB-space onto the common log grid.
     Points outside the native sweep range are NaN (no extrapolation).
@@ -71,9 +79,20 @@ def interpolate_to_common_grid(df, grid=None):
     if len(native_freq) < 2:
         # Too sparse to interpolate at all
         return pd.DataFrame({"Frequency": grid, "Magnitude": np.nan})
-    
+
     # Fallback to linear if fewer than 4 points
-    kind = "cubic" if len(native_freq) >= 4 else "linear"
+    if len(native_freq) >= 4:
+        kind = "cubic"
+    else:
+        kind = "linear"
+        if warnings_out is not None:
+            warnings_out.append({
+                "code": "linear_interpolation_fallback",
+                "message": (
+                    f"Using linear interpolation instead of cubic spline because sweep has "
+                    f"only {len(native_freq)} points (minimum 4 required for cubic)."
+                ),
+            })
 
     interp_fn = interp1d(
         native_freq, native_mag,
@@ -107,7 +126,7 @@ def normalize_for_ai(df):
 # ─────────────────────────────────────────────
 # Full Pipeline
 # ─────────────────────────────────────────────
-def preprocess_sweep(df, source_path=None):
+def preprocess_sweep(df, source_path=None, warnings_out=None):
     """
     Full preprocessing pipeline for a single FRA sweep.
 
@@ -122,18 +141,28 @@ def preprocess_sweep(df, source_path=None):
     if cleaned.empty:
         return pd.DataFrame({"Frequency": COMMON_GRID, "Magnitude": np.nan, "Magnitude_Scaled": np.nan})
 
+    native_count = len(cleaned)
+    if warnings_out is not None and 2 <= native_count < 12:
+        warnings_out.append({
+            "code": "sparse_sweep",
+            "message": (
+                f"Sparse sweep detected ({native_count} distinct valid points; "
+                f"recommended minimum is 12)."
+            ),
+        })
+
     # --- Smooth on native grid ---
-    smoothed = smooth_signal(cleaned)
+    smoothed = smooth_signal(cleaned, warnings_out=warnings_out)
 
     # --- Interpolate to common grid ---
-    aligned = interpolate_to_common_grid(smoothed)
+    aligned = interpolate_to_common_grid(smoothed, warnings_out=warnings_out)
 
     # --- Normalize ---
     result = normalize_for_ai(aligned)
 
     # --- Attach metadata ---
     result.attrs["source_file"] = str(source_path) if source_path else "unknown"
-    result.attrs["native_point_count"] = len(cleaned)
+    result.attrs["native_point_count"] = native_count
     result.attrs["native_freq_min"] = float(cleaned["Frequency"].min()) if not cleaned.empty else 0.0
     result.attrs["native_freq_max"] = float(cleaned["Frequency"].max()) if not cleaned.empty else 0.0
 

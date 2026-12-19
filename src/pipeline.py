@@ -56,6 +56,36 @@ def _resolve_baseline_df(baseline_source, fallback_sweep):
     return fallback_sweep["data"]
 
 
+def _build_raw_sweep(sweep_data):
+    phases = None
+    if "Phase" in sweep_data.columns:
+        phases = [None if pd.isna(v) else float(v) for v in sweep_data["Phase"].tolist()]
+    return {
+        "frequencies": [float(v) for v in sweep_data["Frequency"].tolist()],
+        "magnitudes": [float(v) for v in sweep_data["Magnitude"].tolist()],
+        "phases": phases,
+    }
+
+
+def _build_run_warnings(sweep_warnings, per_band, ingest_warnings):
+    run_warnings = list(sweep_warnings)
+    insufficient_bands = [
+        band_name
+        for band_name, band_info in per_band.items()
+        if isinstance(band_info, dict) and band_info.get("status") == "Insufficient Data"
+    ]
+    if insufficient_bands:
+        run_warnings.append({
+            "code": "partial_subband_coverage",
+            "message": (
+                f"Insufficient data in {len(insufficient_bands)} diagnostic sub-band(s): "
+                f"{', '.join(insufficient_bands)}."
+            ),
+        })
+    run_warnings.extend(ingest_warnings)
+    return run_warnings
+
+
 def run_pipeline(uploaded_data, baseline_data=None, generate_pdf=False, pdf_output_path=None):
     """
     Executes the full diagnostic pipeline on uploaded data (file path or DataFrame).
@@ -69,14 +99,12 @@ def run_pipeline(uploaded_data, baseline_data=None, generate_pdf=False, pdf_outp
     that also allows dict-like access).
     """
     ingestor = FRADataIngestor()
-    ingest_result = ingestor.load(uploaded_data)
-    if ingest_result is None or not ingest_result.get("sweeps"):
-        raise ValueError(f"Failed to load FRA data from: {uploaded_data}")
-
+    ingest_warnings = []
+    ingest_result = ingestor.load(uploaded_data, warnings_out=ingest_warnings)
     sweeps = ingest_result["sweeps"]
     is_multi = (ingest_result["type"] == "multi_sweep")
 
-    # Resolve baseline
+    # Resolve baseline (baseline warnings are intentionally not mixed into test sweep warnings)
     baseline_raw = _resolve_baseline_df(baseline_data, sweeps[0])
     source_info = str(baseline_data) if baseline_data is not None else "baseline"
     baseline_prep = preprocess_sweep(baseline_raw, source_path=source_info)
@@ -91,13 +119,22 @@ def run_pipeline(uploaded_data, baseline_data=None, generate_pdf=False, pdf_outp
     for sweep in sweeps:
         sweep_data = sweep["data"]
         metadata = sweep.get("metadata", {})
-        sweep_prep = preprocess_sweep(sweep_data)
-        
+        raw_sweep = _build_raw_sweep(sweep_data)
+        sweep_warnings = []
+        sweep_prep = preprocess_sweep(sweep_data, warnings_out=sweep_warnings)
+
         analysis = advanced_analysis(baseline_prep, sweep_prep)
-        
-        # Attach metadata to result dictionary
+
+        # Attach metadata and structured warnings to result dictionary
         result_dict = dict(analysis)
         result_dict["metadata"] = metadata
+        result_dict["raw_sweep"] = raw_sweep
+        result_dict["sweep_warnings"] = list(sweep_warnings)
+        result_dict["warnings"] = _build_run_warnings(
+            sweep_warnings,
+            analysis.get("per_band", {}),
+            ingest_warnings,
+        )
 
         for target_key, candidate_names in known_keys.items():
             for meta_k, meta_v in metadata.items():
