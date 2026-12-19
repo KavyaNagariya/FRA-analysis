@@ -65,6 +65,20 @@ diff.txt
 scratch/
 FRA_AI_Data/scratch/
 
+# Local databases
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite*
+
+# Local workspace, planning, and notebook folders
+.obsidian/
+.impeccable/
+.scratch/
+.issues/
+notebooks/
+
 # Verification screenshots
 diagram/shots/*.png
 !diagram/shots/sfra-*.png

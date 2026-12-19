@@ -26,7 +26,7 @@ Movement, shifting, or unintended multiple grounds of the transformer laminated 
 Aging, moisture ingress, or dielectric deterioration of transformer paper and oil insulation, causing permittivity changes and subtle capacitance variations across mid-to-high frequency bands.
 
 ### Loose Connection
-High contact resistance or loose contact in winding terminations, tap leads, or bushings, introducing damping and deviations in characteristic resonance troughs.
+High contact resistance or loose contact in winding terminations, tap leads, or bushings, introducing damping and deviations in characteristic resonance troughs. *(Defined in the domain glossary for future coverage; not yet distinguished as a separate automated classification outcome.)*
 
 ## Diagnostic Metrics
 
@@ -38,3 +38,17 @@ The peak absolute decibel difference between baseline and test signals across th
 
 ### Resonance Peak Frequency Shift ($\Delta f$)
 The shift in frequency location of characteristic resonance peaks and anti-resonance zeros resulting from changes in internal $L$ and $C$ parameters.
+
+## Asset & Diagnostic Records
+
+### Transformer Asset
+A physical power transformer tracked in the fleet registry (identified by asset ID, substation, and voltage/power rating), optionally linked to its Healthy Baseline sweep.
+_Avoid_: Fleet record (when referring to the transformer itself), device, unit
+
+### Sweep
+A single ordered frequency-magnitude (and optionally phase) measurement curve captured during one test on a specific transformer winding and date. One uploaded CSV file may contain multiple sweeps.
+_Avoid_: Dataset, upload, row (when referring to a curve)
+
+### Diagnostic Run
+An immutable record of one executed comparison between a test Sweep and a Healthy Baseline, capturing sub-band metrics, fault classification, health status, timestamp, and recommended action.
+_Avoid_: Fleet record (when referring to a test result), history entry, scan log
