@@ -3,16 +3,26 @@ import os
 import re
 import sys
 import threading
-from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
 from flask import Flask, render_template, request, send_file
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
+from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.utils import secure_filename
 
 # Add the root directory to sys.path
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BASE_DIR not in sys.path:
     sys.path.append(BASE_DIR)
 
+from src.data_loader import (
+    ALLOWED_EXTENSIONS,
+    MAX_UPLOAD_BYTES,
+    ValidationError,
+    load_fra_data,
+)
 from src.db import (
     DiagnosticRun,
     Sweep,
@@ -20,15 +30,19 @@ from src.db import (
     align_diagnostic_run,
     create_db_engine,
     create_session_factory,
+    get_canonical_reference_sweep,
     get_default_database_url,
     init_db,
     seed_database,
 )
+from src.pipeline import run_pipeline
+from src.preprocessor import preprocess_sweep
 from src.report import generate_report
 
-# --- Configure Absolute Paths ---
-UPLOAD_FOLDER = os.path.join(BASE_DIR, "data")
-REPORT_FOLDER = os.path.join(BASE_DIR, "reports")
+TRUTHY_FORM_VALUES = {"1", "true", "on", "yes"}
+_META_ASSET_ID_KEYS = ("transformer_id", "transformerid", "asset_id", "assetid")
+_META_WINDING_KEYS = ("winding_type", "winding")
+_META_DATE_KEYS = ("test_date", "date")
 
 STATUS_RANK = {
     "Critical": 3,
@@ -265,6 +279,119 @@ def _query_all_runs(session):
     ).all()
 
 
+def _parse_bool_form_field(value):
+    if value is None:
+        return False
+    return str(value).strip().lower() in TRUTHY_FORM_VALUES
+
+
+def _clean_metadata_value(value):
+    if value is None or pd.isna(value):
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _extract_metadata_value(metadata, candidate_keys):
+    if not isinstance(metadata, dict):
+        return None
+    for key, val in metadata.items():
+        if str(key).strip().lower() in candidate_keys:
+            cleaned = _clean_metadata_value(val)
+            if cleaned is not None:
+                return cleaned
+    return None
+
+
+def _sanitize_upload_filename(raw_filename):
+    filename = (raw_filename or "").strip()
+    ext = Path(filename).suffix.lower() if filename else ""
+    if ext not in ALLOWED_EXTENSIONS:
+        raise ValidationError(
+            f"Unsupported file type '{ext or 'none'}'. Only .csv and .xlsx files are supported."
+        )
+    sanitized = secure_filename(filename)
+    if (
+        not sanitized
+        or sanitized.startswith(".")
+        or Path(sanitized).suffix.lower() != ext
+        or not Path(sanitized).stem
+    ):
+        sanitized = f"upload{ext}"
+    return sanitized
+
+
+def _resolve_asset_id(metadata, form_asset_id, sanitized_filename, is_multi_sweep):
+    meta_id = _extract_metadata_value(metadata, _META_ASSET_ID_KEYS)
+    if meta_id:
+        return meta_id
+    cleaned_form_id = (form_asset_id or "").strip()
+    if cleaned_form_id:
+        return cleaned_form_id
+    if is_multi_sweep:
+        return "UNASSIGNED"
+    return Path(sanitized_filename).stem or "UNASSIGNED"
+
+
+def _get_or_create_asset(session, asset_id):
+    asset = session.scalar(
+        select(TransformerAsset).where(TransformerAsset.asset_id == asset_id)
+    )
+    if asset is None:
+        asset = TransformerAsset(asset_id=asset_id)
+        session.add(asset)
+        session.flush()
+    return asset
+
+
+def _build_native_arrays(sweep_df):
+    phases = None
+    if "Phase" in sweep_df.columns:
+        phases = [None if pd.isna(v) else float(v) for v in sweep_df["Phase"].tolist()]
+    return {
+        "frequencies": [float(v) for v in sweep_df["Frequency"].tolist()],
+        "magnitudes": [float(v) for v in sweep_df["Magnitude"].tolist()],
+        "phases": phases,
+    }
+
+
+def _sweep_to_df(sweep):
+    return pd.DataFrame({
+        "Frequency": sweep.frequencies,
+        "Magnitude": sweep.magnitudes,
+    })
+
+
+def _max_upload_size_message():
+    max_mb = MAX_UPLOAD_BYTES // (1024 * 1024)
+    return f"File size exceeds the maximum allowed limit of {max_mb} MB."
+
+
+def _read_upload_bytes(uploaded_file):
+    if hasattr(uploaded_file.stream, "seek"):
+        try:
+            uploaded_file.stream.seek(0)
+        except Exception:
+            pass
+    raw_bytes = uploaded_file.stream.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw_bytes) > MAX_UPLOAD_BYTES:
+        raise ValidationError(_max_upload_size_message())
+    if not raw_bytes:
+        raise ValidationError("The uploaded file is empty.")
+    return raw_bytes
+
+
+def _load_run_for_alignment(session, run_id):
+    return session.scalar(
+        select(DiagnosticRun)
+        .options(
+            joinedload(DiagnosticRun.sweep).joinedload(Sweep.transformer_asset),
+            joinedload(DiagnosticRun.baseline_sweep),
+        )
+        .where(DiagnosticRun.id == run_id)
+    )
+
+
 def _register_routes(app):
     @app.context_processor
     def _inject_ui_helpers():
@@ -274,7 +401,12 @@ def _register_routes(app):
             "format_freq": format_frequency,
         }
 
-    def _render_standby_workbench(session, error=None, status_code=200):
+    def _render_standby_workbench(
+        session,
+        error=None,
+        baseline_confirmation=None,
+        status_code=200,
+    ):
         fleet_assets = get_fleet_assets(session)
         return (
             render_template(
@@ -288,11 +420,52 @@ def _register_routes(app):
                 native_freq_max=None,
                 fleet_assets=fleet_assets,
                 error=error,
-                baseline_confirmation=None,
+                baseline_confirmation=baseline_confirmation,
                 active_page="workbench",
             ),
             status_code,
         )
+
+    def _render_active_workbench(aligned, fleet_assets, upload_runs=None):
+        return render_template(
+            "index.html",
+            active_run_id=aligned["run_id"],
+            warnings=aligned["warnings"],
+            upload_runs=upload_runs or [],
+            native_point_count=aligned["native_point_count"],
+            native_freq_min=aligned["native_freq_min"],
+            native_freq_max=aligned["native_freq_max"],
+            fleet_assets=fleet_assets,
+            error=None,
+            baseline_confirmation=None,
+            status=aligned["status"],
+            severity=aligned["severity"],
+            transformerId=aligned["transformer_id"],
+            date_now=aligned["test_date"],
+            corr=round(float(aligned["correlation"]), 4),
+            shift=round(float(aligned["shift"]), 2),
+            freq=aligned["frequencies"],
+            healthy=aligned["magnitude_healthy"],
+            faulty=aligned["magnitude_uploaded"],
+            confidence=round(float(aligned["confidence"]), 1),
+            composite_score=round(float(aligned["composite_score"]), 1),
+            per_band=aligned["per_band"],
+            fault_type=aligned["fault_type"],
+            recommendation=aligned["recommendation"],
+            source_filename=aligned["source_filename"],
+            winding_type=aligned["winding_type"],
+            active_page="workbench",
+        )
+
+    @app.errorhandler(RequestEntityTooLarge)
+    def _handle_request_too_large(_err):
+        session_factory = app.extensions["session_factory"]
+        with session_factory() as session:
+            return _render_standby_workbench(
+                session,
+                error=_max_upload_size_message(),
+                status_code=400,
+            )
 
     @app.route("/")
     def index():
@@ -396,35 +569,7 @@ def _register_routes(app):
             fleet_assets = get_fleet_assets(session)
             aligned = align_diagnostic_run(run)
 
-        return render_template(
-            "index.html",
-            active_run_id=aligned["run_id"],
-            warnings=aligned["warnings"],
-            upload_runs=[],
-            native_point_count=aligned["native_point_count"],
-            native_freq_min=aligned["native_freq_min"],
-            native_freq_max=aligned["native_freq_max"],
-            fleet_assets=fleet_assets,
-            error=None,
-            baseline_confirmation=None,
-            status=aligned["status"],
-            severity=aligned["severity"],
-            transformerId=aligned["transformer_id"],
-            date_now=aligned["test_date"],
-            corr=round(float(aligned["correlation"]), 4),
-            shift=round(float(aligned["shift"]), 2),
-            freq=aligned["frequencies"],
-            healthy=aligned["magnitude_healthy"],
-            faulty=aligned["magnitude_uploaded"],
-            confidence=round(float(aligned["confidence"]), 1),
-            composite_score=round(float(aligned["composite_score"]), 1),
-            per_band=aligned["per_band"],
-            fault_type=aligned["fault_type"],
-            recommendation=aligned["recommendation"],
-            source_filename=aligned["source_filename"],
-            winding_type=aligned["winding_type"],
-            active_page="workbench",
-        )
+        return _render_active_workbench(aligned, fleet_assets, upload_runs=[])
 
     @app.route("/about")
     def about():
@@ -463,79 +608,192 @@ def _register_routes(app):
 
     @app.route("/analyze", methods=["POST"])
     def analyze():
-        try:
-            file = request.files.get("file")
-            if not file:
-                return "Error: No file selected.", 400
+        session_factory = app.extensions["session_factory"]
+        with session_factory() as session:
+            try:
+                uploaded_file = request.files.get("file")
+                if not uploaded_file or not (uploaded_file.filename or "").strip():
+                    raise ValidationError("No file selected. Please upload a .csv or .xlsx sweep file.")
 
-            os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-            os.makedirs(REPORT_FOLDER, exist_ok=True)
+                sanitized_filename = _sanitize_upload_filename(uploaded_file.filename)
+                raw_bytes = _read_upload_bytes(uploaded_file)
 
-            # 1. Save upload
-            file_path = os.path.join(UPLOAD_FOLDER, file.filename)
-            file.save(file_path)
+                stream = io.BytesIO(raw_bytes)
+                stream.name = sanitized_filename
 
-            # 2. Baseline logic
-            baseline_path = os.path.join(UPLOAD_FOLDER, "fra_healthy.csv")
+                multi_sweep_warnings = []
+                sweeps = load_fra_data(
+                    stream,
+                    return_sweeps=True,
+                    warnings_out=multi_sweep_warnings,
+                )
 
-            # Fallback: if baseline is missing, use the upload as baseline to prevent 500 error
-            if not os.path.exists(baseline_path):
-                print(f"WARNING: Baseline missing at {baseline_path}. Using upload as temporary baseline.")
-                baseline_path = file_path
+                form_asset_id = request.form.get("asset_id")
+                is_baseline = _parse_bool_form_field(request.form.get("is_baseline"))
 
-            # 3. Run Diagnostic Pipeline (includes Bode plotting and PDF generation)
-            from src.pipeline import run_pipeline
-            pdf_path = os.path.join(REPORT_FOLDER, "report.pdf")
-            pipeline_results = run_pipeline(
-                file_path,
-                baseline_path,
-                generate_pdf=True,
-                pdf_output_path=pdf_path,
-            )
-            if not pipeline_results:
-                return "Error: CSV parsing failed. Ensure columns are 'Frequency' and 'Magnitude'.", 500
+                if is_baseline:
+                    if len(sweeps) != 1 or multi_sweep_warnings:
+                        raise ValidationError(
+                            "Healthy baseline uploads must contain a single valid sweep with no skipped groups."
+                        )
+                    sweep_entry = sweeps[0]
+                    sweep_df = sweep_entry["data"]
+                    metadata = sweep_entry.get("metadata") or {}
 
-            result = pipeline_results[0] if isinstance(pipeline_results, list) else pipeline_results
+                    baseline_warnings = []
+                    preprocess_sweep(
+                        sweep_df,
+                        source_path=sanitized_filename,
+                        warnings_out=baseline_warnings,
+                    )
+                    raw_arrays = _build_native_arrays(sweep_df)
 
-            # Calculate a Confidence Score out of 100 based on correlation
-            conf_score = round(float(result.get("confidence", result.get("correlation", 0) * 100)), 1)
-            transformer_id = result.get("transformer_id") or file.filename
-            date_str = result.get("test_date") or datetime.now().strftime("%b %d, %Y %I:%M %p")
-            raw_sweep = result.get("raw_sweep") or {}
-            raw_freqs = raw_sweep.get("frequencies") or []
+                    asset_id = _resolve_asset_id(
+                        metadata,
+                        form_asset_id,
+                        sanitized_filename,
+                        is_multi_sweep=False,
+                    )
+                    asset = _get_or_create_asset(session, asset_id)
 
-            return render_template(
-                "index.html",
-                active_run_id=None,
-                warnings=result.get("warnings", []),
-                upload_runs=[],
-                native_point_count=len(raw_freqs) if raw_freqs else None,
-                native_freq_min=min(raw_freqs) if raw_freqs else None,
-                native_freq_max=max(raw_freqs) if raw_freqs else None,
-                fleet_assets=[],
-                error=None,
-                baseline_confirmation=None,
-                status=result.get("status", "Warning"),
-                severity=result.get("severity"),
-                transformerId=transformer_id,
-                date_now=date_str,
-                corr=round(result.get("correlation", 0), 4),
-                shift=round(result.get("shift", 0), 2),
-                freq=result.get("frequencies", []),
-                healthy=result.get("magnitude_healthy", []),
-                faulty=result.get("magnitude_uploaded", []),
-                confidence=conf_score,
-                composite_score=round(float(result.get("composite_score", 0)), 1),
-                per_band=result.get("per_band", {}),
-                fault_type=result.get("fault_type", "Spectral Deviation"),
-                recommendation=result.get("recommendation", "Perform internal inspection."),
-                active_page="workbench",
-            )
+                    baseline_sweep = Sweep(
+                        transformer_asset_id=asset.id,
+                        winding_type=_extract_metadata_value(metadata, _META_WINDING_KEYS),
+                        test_date=_extract_metadata_value(metadata, _META_DATE_KEYS),
+                        source_filename=sanitized_filename,
+                        is_baseline=True,
+                        is_system_default=False,
+                        frequencies=raw_arrays["frequencies"],
+                        magnitudes=raw_arrays["magnitudes"],
+                        phases=raw_arrays["phases"],
+                        warnings=baseline_warnings,
+                    )
+                    session.add(baseline_sweep)
+                    session.flush()
 
-        except Exception as e:
-            import traceback
-            print(traceback.format_exc())
-            return f"Internal Server Error: {str(e)}", 500
+                    asset.baseline_sweep_id = baseline_sweep.id
+                    session.commit()
+
+                    return _render_standby_workbench(
+                        session,
+                        baseline_confirmation={
+                            "asset_id": asset.asset_id,
+                            "sweep_id": baseline_sweep.id,
+                        },
+                        status_code=200,
+                    )
+
+                is_multi_sweep = len(sweeps) > 1 or bool(multi_sweep_warnings)
+                canonical_sweep = get_canonical_reference_sweep(session)
+
+                created_runs = []
+                upload_runs = []
+
+                for sweep_entry in sweeps:
+                    sweep_df = sweep_entry["data"]
+                    metadata = sweep_entry.get("metadata") or {}
+
+                    asset_id = _resolve_asset_id(
+                        metadata,
+                        form_asset_id,
+                        sanitized_filename,
+                        is_multi_sweep=is_multi_sweep,
+                    )
+                    asset = _get_or_create_asset(session, asset_id)
+
+                    baseline_sweep = None
+                    if asset.baseline_sweep_id is not None:
+                        baseline_sweep = session.get(Sweep, asset.baseline_sweep_id)
+                    if baseline_sweep is None:
+                        baseline_sweep = canonical_sweep
+                    if baseline_sweep is None:
+                        raise ValidationError(
+                            "No healthy baseline or canonical reference sweep is available for comparison."
+                        )
+
+                    baseline_df = _sweep_to_df(baseline_sweep)
+                    pipeline_results = run_pipeline(
+                        sweep_df,
+                        baseline_data=baseline_df,
+                        generate_pdf=False,
+                    )
+                    result = pipeline_results[0]
+                    raw_sweep = result["raw_sweep"]
+                    sweep_warnings = list(result.get("sweep_warnings") or [])
+                    run_warnings = list(result.get("warnings") or []) + list(multi_sweep_warnings)
+
+                    sweep_row = Sweep(
+                        transformer_asset_id=asset.id,
+                        winding_type=_extract_metadata_value(metadata, _META_WINDING_KEYS),
+                        test_date=_extract_metadata_value(metadata, _META_DATE_KEYS),
+                        source_filename=sanitized_filename,
+                        is_baseline=False,
+                        is_system_default=False,
+                        frequencies=list(raw_sweep["frequencies"]),
+                        magnitudes=list(raw_sweep["magnitudes"]),
+                        phases=list(raw_sweep["phases"]) if raw_sweep.get("phases") is not None else None,
+                        warnings=sweep_warnings,
+                    )
+                    session.add(sweep_row)
+                    session.flush()
+
+                    run_row = DiagnosticRun(
+                        sweep_id=sweep_row.id,
+                        baseline_sweep_id=baseline_sweep.id,
+                        status=str(result["status"]),
+                        severity=str(result["severity"]),
+                        composite_score=float(result["composite_score"]),
+                        global_correlation=float(result["correlation"]),
+                        max_dev_db=float(result["shift"]),
+                        fault_type=str(result["fault_type"]),
+                        confidence=float(result["confidence"]),
+                        per_band=dict(result.get("per_band") or {}),
+                        warnings=run_warnings,
+                        recommendation=str(result.get("recommendation") or ""),
+                    )
+                    session.add(run_row)
+                    session.flush()
+
+                    created_runs.append(run_row)
+                    upload_runs.append({
+                        "id": run_row.id,
+                        "asset_id": asset.asset_id,
+                        "status": run_row.status,
+                        "composite_score": round(float(run_row.composite_score), 1),
+                    })
+
+                session.commit()
+
+                # Worst status first; Python's max() breaks ties by earliest upload order.
+                selected_run = max(
+                    created_runs,
+                    key=lambda r: STATUS_RANK.get(r.status, -1),
+                )
+                selected_full = _load_run_for_alignment(session, selected_run.id)
+                aligned = align_diagnostic_run(selected_full)
+                fleet_assets = get_fleet_assets(session)
+
+                return _render_active_workbench(
+                    aligned,
+                    fleet_assets,
+                    upload_runs=upload_runs,
+                )
+
+            except RequestEntityTooLarge:
+                session.rollback()
+                raise
+            except ValidationError as exc:
+                session.rollback()
+                return _render_standby_workbench(
+                    session,
+                    error=str(exc),
+                    status_code=400,
+                )
+            except Exception as e:
+                session.rollback()
+                import traceback
+                print(traceback.format_exc())
+                return f"Internal Server Error: {str(e)}", 500
 
     @app.route("/reports/<int:run_id>.pdf")
     def download_run_report(run_id):
@@ -569,6 +827,8 @@ def create_app(test_config=None, init_db_on_startup=True):
     """Application factory with isolated database configuration and optional startup init/seed."""
     flask_app = Flask(__name__)
     flask_app.config["DATABASE_URL"] = get_default_database_url()
+    # Allow a 10 MB file payload plus multipart form overhead; exact file size is validated in /analyze.
+    flask_app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES + 64 * 1024
     if test_config:
         flask_app.config.update(test_config)
 

@@ -50,6 +50,32 @@
     </div>
     {% endif %}
 
+    {% if upload_runs and upload_runs | length > 1 %}
+    <div class="workbench-card p-4 space-y-3" aria-label="Uploaded sweep runs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 font-mono text-xs font-semibold uppercase text-ink-muted">
+                <i data-lucide="layers" class="w-4 h-4 text-terracotta"></i>
+                <span>Multi-Sweep Upload Runs ({{ upload_runs | length }})</span>
+            </div>
+            <span class="text-[11px] font-mono text-ink-muted">Showing worst status (earliest sweep on tie)</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            {% for run_item in upload_runs %}
+            {% set r_style = status_style(run_item.status) %}
+            {% set is_active = (active_run_id is defined and active_run_id == run_item.id) %}
+            <a href="/inspect/{{ run_item.id }}"
+               class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-mono transition {{ 'ring-2 ring-terracotta/40 border-terracotta bg-terracotta-tint/30 text-ink-primary' if is_active else 'border-border-subtle bg-canvas-warm text-ink-secondary hover:text-ink-primary hover:border-border-medium' }}">
+                <span class="w-2 h-2 rounded-full {{ r_style.dot }}"></span>
+                <span class="font-semibold">#{{ run_item.id }}</span>
+                <span>{{ run_item.asset_id }}</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] border {{ r_style.badge }}">{{ run_item.status | upper }}</span>
+                <span class="text-ink-muted font-mono-num">{{ '%.1f'|format(run_item.composite_score) }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
     <!-- SUB-HEADER CONTEXT & RE-SCAN ACTION BAR -->
     <div class="workbench-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-3">
@@ -80,8 +106,8 @@
         <form action="/analyze" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
             <label class="cursor-pointer px-3 py-1.5 bg-canvas-subtle hover:bg-canvas-warm border border-border-medium rounded-lg text-xs font-mono text-ink-secondary hover:text-ink-primary transition flex items-center gap-2">
                 <i data-lucide="upload" class="w-3.5 h-3.5 text-ink-muted"></i>
-                <span id="reUploadLabel" class="truncate max-w-[180px]">Load New CSV…</span>
-                <input type="file" name="file" required class="hidden" id="reUploadInput"
+                <span id="reUploadLabel" class="truncate max-w-[180px]">Load New Sweep…</span>
+                <input type="file" name="file" accept=".csv,.xlsx" required class="hidden" id="reUploadInput"
                        onchange="document.getElementById('reUploadLabel').textContent = this.files[0]?.name || 'File Selected'; document.getElementById('reScanSubmitBtn').classList.remove('hidden');">
             </label>
             <button type="submit" id="reScanSubmitBtn" class="hidden px-3 py-1.5 btn-primary text-xs font-mono font-medium rounded-lg shadow-soft-xs transition">
@@ -423,8 +449,20 @@
     <div class="bg-crimson-tint border border-crimson-border text-crimson rounded-xl p-4 flex items-start gap-3" role="alert">
         <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
         <div class="space-y-0.5">
-            <div class="font-mono text-xs font-semibold uppercase">Inspection Unavailable</div>
+            <div class="font-mono text-xs font-semibold uppercase">Action Required</div>
             <div class="text-sm font-sans text-ink-primary">{{ error }}</div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if baseline_confirmation %}
+    <div class="bg-sage-tint border border-sage-border text-sage rounded-xl p-4 flex items-start gap-3" role="status">
+        <i data-lucide="check-circle-2" class="w-5 h-5 shrink-0 mt-0.5"></i>
+        <div class="space-y-0.5">
+            <div class="font-mono text-xs font-semibold uppercase">Healthy Baseline Assigned</div>
+            <div class="text-sm font-sans text-ink-primary">
+                Saved sweep <span class="font-mono font-semibold">#{{ baseline_confirmation.sweep_id }}</span> as the Healthy Baseline for transformer asset <span class="font-mono font-semibold">{{ baseline_confirmation.asset_id }}</span>. No diagnostic run was created.
+            </div>
         </div>
     </div>
     {% endif %}
@@ -446,7 +484,7 @@
     <div class="workbench-card p-6 sm:p-10">
         <form action="/analyze" method="POST" enctype="multipart/form-data" class="space-y-6">
             <label for="workbenchDropzoneInput" class="dropzone-workbench block p-8 sm:p-12 rounded-xl cursor-pointer text-center group">
-                <input type="file" name="file" id="workbenchDropzoneInput" required class="hidden"
+                <input type="file" name="file" id="workbenchDropzoneInput" accept=".csv,.xlsx" required class="hidden"
                        onchange="document.getElementById('standbyFileName').textContent = this.files[0]?.name || 'File Selected'; document.getElementById('standbySubmitBtn').disabled = false;">
                 
                 <div class="w-14 h-14 rounded-2xl bg-terracotta-tint text-terracotta flex items-center justify-center mx-auto mb-4 group-hover:scale-105 transition shadow-soft-xs">
@@ -454,13 +492,31 @@
                 </div>
 
                 <div id="standbyFileName" class="text-base font-medium text-ink-primary">
-                    Drop test sweep CSV file here, or browse files
+                    Drop test sweep CSV or XLSX file here, or browse files
                 </div>
 
                 <p class="text-xs text-ink-muted mt-2 max-w-md mx-auto leading-relaxed">
-                    Accepts two-column CSV frequency response files (Frequency in Hz, Magnitude in dB). Supports Omicron, Doble, and Megger sweep exports.
+                    Accepts .csv or .xlsx frequency response files up to 10 MB (Frequency in Hz, Magnitude in dB, optional Phase). Supports Omicron, Doble, and Megger sweep exports.
                 </p>
             </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center bg-canvas-warm p-4 rounded-xl border border-border-subtle">
+                <div class="space-y-1">
+                    <label for="assetIdInput" class="block text-[11px] font-mono uppercase tracking-wider text-ink-muted font-semibold">
+                        Asset ID (Optional)
+                    </label>
+                    <input type="text" id="assetIdInput" name="asset_id" placeholder="e.g. TX-400KV-NORTH-04"
+                           class="w-full px-3 py-2 rounded-lg bg-surface border border-border-medium text-xs font-mono text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-terracotta">
+                </div>
+                <label class="flex items-start gap-2.5 cursor-pointer pt-1 sm:pt-4">
+                    <input type="checkbox" name="is_baseline" value="1"
+                           class="mt-0.5 rounded border-border-medium text-terracotta focus:ring-terracotta">
+                    <span class="text-xs font-sans text-ink-secondary leading-snug">
+                        <strong class="font-mono text-[11px] text-ink-primary uppercase block">Assign as Healthy Baseline</strong>
+                        Store a single-sweep upload as this asset's reference baseline (no diagnostic run created).
+                    </span>
+                </label>
+            </div>
 
             <button type="submit" id="standbySubmitBtn" disabled class="w-full py-3 btn-primary text-sm font-medium rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition shadow-soft-xs font-mono">
                 Ingest & Run Diagnostic Analysis
