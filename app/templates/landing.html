@@ -68,48 +68,72 @@
         </div>
     </section>
 
-    <!-- FLEET TELEMETRY METRIC STRIP -->
-    <section class="max-w-6xl mx-auto">
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+    <!-- FLEET TELEMETRY METRIC STRIP (ALL 5 DIAGNOSTIC STATUSES + AVERAGES) -->
+    <section class="max-w-6xl mx-auto space-y-3">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             <div class="warm-card p-4 rounded-xl">
                 <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                    <span>Total Fleet</span>
+                    <span>Total Runs</span>
                     <i data-lucide="cpu" class="w-3.5 h-3.5 text-ink-muted"></i>
                 </div>
                 <div class="mt-2 text-2xl font-bold font-mono text-ink-primary font-mono-num">{{ stats.total }}</div>
-                <div class="mt-1 text-xs text-ink-muted">Monitored Transformers</div>
+                <div class="mt-1 text-xs text-ink-muted">Diagnostic Runs</div>
             </div>
             <div class="warm-card p-4 rounded-xl">
                 <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                    <span>Healthy Units</span>
+                    <span>Healthy</span>
                     <span class="w-2 h-2 rounded-full bg-sage"></span>
                 </div>
                 <div class="mt-2 text-2xl font-bold font-mono text-sage font-mono-num">{{ stats.healthy }}</div>
-                <div class="mt-1 text-xs text-ink-muted">R² ≥ 0.95 Baseline Match</div>
+                <div class="mt-1 text-xs text-ink-muted">CCF &ge; 0.98</div>
             </div>
             <div class="warm-card p-4 rounded-xl">
                 <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                    <span>Advisory Watch</span>
+                    <span>Warning</span>
                     <span class="w-2 h-2 rounded-full bg-ochre"></span>
                 </div>
                 <div class="mt-2 text-2xl font-bold font-mono text-ochre font-mono-num">{{ stats.warning }}</div>
-                <div class="mt-1 text-xs text-ink-muted">Sub-band Drift Detected</div>
+                <div class="mt-1 text-xs text-ink-muted">0.90 &le; CCF &lt; 0.98</div>
             </div>
             <div class="warm-card p-4 rounded-xl">
                 <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                    <span>Urgent Action</span>
+                    <span>Danger</span>
+                    <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+                </div>
+                <div class="mt-2 text-2xl font-bold font-mono text-terracotta font-mono-num">{{ stats.danger }}</div>
+                <div class="mt-1 text-xs text-ink-muted">0.80 &le; CCF &lt; 0.90</div>
+            </div>
+            <div class="warm-card p-4 rounded-xl">
+                <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted flex items-center justify-between">
+                    <span>Critical</span>
                     <span class="w-2 h-2 rounded-full bg-crimson"></span>
                 </div>
                 <div class="mt-2 text-2xl font-bold font-mono text-crimson font-mono-num">{{ stats.critical }}</div>
-                <div class="mt-1 text-xs text-ink-muted">Deformation Indicated</div>
+                <div class="mt-1 text-xs text-ink-muted">CCF &lt; 0.80</div>
             </div>
-            <div class="warm-card p-4 rounded-xl col-span-2 md:col-span-1">
+            <div class="warm-card p-4 rounded-xl">
                 <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                    <span>Mean Fleet R²</span>
-                    <i data-lucide="activity" class="w-3.5 h-3.5 text-terracotta"></i>
+                    <span>Insufficient</span>
+                    <span class="w-2 h-2 rounded-full bg-ink-muted"></span>
                 </div>
-                <div class="mt-2 text-2xl font-bold font-mono text-ink-primary font-mono-num">{{ stats.mean_corr }}</div>
-                <div class="mt-1 text-xs text-ink-muted">Correlation Integrity</div>
+                <div class="mt-2 text-2xl font-bold font-mono text-ink-secondary font-mono-num">{{ stats.insufficient_data }}</div>
+                <div class="mt-1 text-xs text-ink-muted">Insufficient Data</div>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="warm-card px-4 py-3 rounded-xl flex items-center justify-between">
+                <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-ink-muted">
+                    <i data-lucide="activity" class="w-3.5 h-3.5 text-terracotta"></i>
+                    <span>Mean Global Correlation</span>
+                </div>
+                <div class="text-lg font-bold font-mono text-ink-primary font-mono-num">{{ '%.4f'|format(stats.mean_corr) if stats.mean_corr is not none else '—' }}</div>
+            </div>
+            <div class="warm-card px-4 py-3 rounded-xl flex items-center justify-between">
+                <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-ink-muted">
+                    <i data-lucide="gauge" class="w-3.5 h-3.5 text-ink-muted"></i>
+                    <span>Mean Composite Score</span>
+                </div>
+                <div class="text-lg font-bold font-mono text-ink-primary font-mono-num">{% if stats.mean_composite_score is not none %}{{ '%.1f'|format(stats.mean_composite_score) }}/100{% else %}—{% endif %}</div>
             </div>
         </div>
     </section>
@@ -229,7 +253,11 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-mono text-ink-muted bg-canvas-subtle px-2.5 py-1 rounded-md border border-border-subtle">
-                        Standard Log Grid: 20 Hz – 2 MHz
+                        {% if preview_run %}
+                        Native Sweep: {{ format_freq(preview_run.native_freq_min) }} – {{ format_freq(preview_run.native_freq_max) }} ({{ preview_run.native_point_count }} pts)
+                        {% else %}
+                        Common Grid: 20 Hz – 1 MHz
+                        {% endif %}
                     </span>
                     <a href="/analysis" class="text-xs font-medium text-terracotta hover:text-terracotta-dark flex items-center gap-1">
                         <span>Full Screen Workbench</span>
@@ -266,53 +294,43 @@
                         </form>
                     </div>
 
-                    <!-- Rapid Test Demonstrators -->
+                    <!-- DB-Backed Transformer Asset Cards -->
                     <div>
                         <div class="text-xs font-mono font-medium text-ink-muted uppercase tracking-wider mb-2.5">
-                            Or Load Benchmark Field Datasets
+                            Or Load Registered Transformer Assets
                         </div>
                         <div class="space-y-2">
-                            <a href="/inspect/TX-765KV-MAIN-01" class="flex items-center justify-between p-3 rounded-lg border border-border-subtle bg-canvas-warm hover:border-crimson-border hover:bg-crimson-tint/40 transition group">
+                            {% for asset in fleet_assets %}
+                            {% set a_style = status_style(asset.status) %}
+                            {% set target_id = asset.latest_run_id if asset.latest_run_id is not none else asset.asset_id %}
+                            <a href="/inspect/{{ target_id }}" class="flex items-center justify-between p-3 rounded-lg border border-border-subtle bg-canvas-warm {{ a_style.card_hover }} transition group">
                                 <div>
                                     <div class="font-mono text-xs font-semibold text-ink-primary flex items-center gap-1.5">
-                                        <span class="w-2 h-2 rounded-full bg-crimson"></span>
-                                        <span>TX-765KV-MAIN-01</span>
+                                        <span class="w-2 h-2 rounded-full {{ a_style.dot }}"></span>
+                                        <span>{{ asset.asset_id }}</span>
                                     </div>
-                                    <div class="text-[11px] text-ink-muted mt-0.5">Axial Winding Displacement (Mid-Band Shift)</div>
+                                    <div class="text-[11px] text-ink-muted mt-0.5">
+                                        {% if asset.status %}
+                                            {{ asset.status }}: {{ asset.fault_type }}
+                                        {% else %}
+                                            No diagnostic runs yet
+                                        {% endif %}
+                                    </div>
                                 </div>
                                 <div class="text-right">
-                                    <span class="text-xs font-mono font-bold text-crimson font-mono-num">R² 0.742</span>
+                                    {% if asset.corr is not none %}
+                                    <span class="text-xs font-mono font-bold font-mono-num {{ ccf_text_class(asset.corr, asset.status) }}">r {{ '%.4f'|format(asset.corr) }}</span>
+                                    {% else %}
+                                    <span class="text-xs font-mono text-ink-muted">—</span>
+                                    {% endif %}
                                     <div class="text-[10px] text-ink-muted">Inspect &rarr;</div>
                                 </div>
                             </a>
-
-                            <a href="/inspect/TX-400KV-GSU-02" class="flex items-center justify-between p-3 rounded-lg border border-border-subtle bg-canvas-warm hover:border-ochre-border hover:bg-ochre-tint/40 transition group">
-                                <div>
-                                    <div class="font-mono text-xs font-semibold text-ink-primary flex items-center gap-1.5">
-                                        <span class="w-2 h-2 rounded-full bg-ochre"></span>
-                                        <span>TX-400KV-GSU-02</span>
-                                    </div>
-                                    <div class="text-[11px] text-ink-muted mt-0.5">Core Laminate Looseness (Low-Band Drift)</div>
-                                </div>
-                                <div class="text-right">
-                                    <span class="text-xs font-mono font-bold text-ochre font-mono-num">R² 0.884</span>
-                                    <div class="text-[10px] text-ink-muted">Inspect &rarr;</div>
-                                </div>
-                            </a>
-
-                            <a href="/inspect/TX-220KV-AUTO-03" class="flex items-center justify-between p-3 rounded-lg border border-border-subtle bg-canvas-warm hover:border-sage-border hover:bg-sage-tint/40 transition group">
-                                <div>
-                                    <div class="font-mono text-xs font-semibold text-ink-primary flex items-center gap-1.5">
-                                        <span class="w-2 h-2 rounded-full bg-sage"></span>
-                                        <span>TX-220KV-AUTO-03</span>
-                                    </div>
-                                    <div class="text-[11px] text-ink-muted mt-0.5">Healthy Commissioning Baseline (Nominal)</div>
-                                </div>
-                                <div class="text-right">
-                                    <span class="text-xs font-mono font-bold text-sage font-mono-num">R² 0.989</span>
-                                    <div class="text-[10px] text-ink-muted">Inspect &rarr;</div>
-                                </div>
-                            </a>
+                            {% else %}
+                            <div class="p-4 rounded-lg border border-border-subtle bg-canvas-warm text-xs text-ink-muted text-center">
+                                No transformer assets registered yet.
+                            </div>
+                            {% endfor %}
                         </div>
                     </div>
                 </div>
@@ -322,7 +340,13 @@
                     <div class="flex items-center justify-between mb-4 pb-3 border-b border-border-subtle">
                         <div class="flex items-center gap-2">
                             <i data-lucide="line-chart" class="w-4 h-4 text-terracotta"></i>
-                            <span class="font-mono text-xs font-semibold text-ink-primary">BODE TRANSFER FUNCTION PREVIEW</span>
+                            <span class="font-mono text-xs font-semibold text-ink-primary">
+                                {% if preview_run %}
+                                BODE TRANSFER FUNCTION — {{ preview_run.asset_id }} (#{{ preview_run.run_id }})
+                                {% else %}
+                                BODE TRANSFER FUNCTION PREVIEW
+                                {% endif %}
+                            </span>
                         </div>
                         <div class="flex items-center gap-3 text-xs font-mono">
                             <span class="inline-flex items-center gap-1.5 text-sage font-medium">
@@ -336,7 +360,13 @@
 
                     <!-- Chart Container -->
                     <div class="relative h-64 sm:h-72 w-full">
+                        {% if preview_run %}
                         <canvas id="landingBodeChart"></canvas>
+                        {% else %}
+                        <div class="h-full flex items-center justify-center text-xs font-mono text-ink-muted border border-dashed border-border-medium rounded-lg">
+                            No persisted diagnostic runs available for preview.
+                        </div>
+                        {% endif %}
                     </div>
 
                     <!-- Sub-band Indicators -->
@@ -441,10 +471,10 @@
                 <table class="w-full text-left text-xs font-sans">
                     <thead class="bg-canvas-subtle border-b border-border-subtle font-mono text-[11px] text-ink-muted uppercase">
                         <tr>
-                            <th class="py-3 px-4">Transformer ID</th>
+                            <th class="py-3 px-4">Asset ID</th>
                             <th class="py-3 px-4">Substation</th>
-                            <th class="py-3 px-4">Voltage Class</th>
-                            <th class="py-3 px-4">Correlation (R²)</th>
+                            <th class="py-3 px-4">Voltage Rating</th>
+                            <th class="py-3 px-4">Global Correlation</th>
                             <th class="py-3 px-4">Diagnosed Condition</th>
                             <th class="py-3 px-4 text-center">Status</th>
                             <th class="py-3 px-4 text-right">Action</th>
@@ -452,33 +482,41 @@
                     </thead>
                     <tbody class="divide-y divide-border-subtle">
                         {% for record in records[:5] %}
+                        {% set row_style = status_style(record.status) %}
                         <tr class="hover:bg-canvas-subtle/50 transition">
                             <td class="py-3 px-4 font-mono font-semibold text-ink-primary">
-                                {{ record.id }}
+                                {{ record.asset_id }}
+                                <span class="text-[10px] font-normal text-ink-muted ml-1">#{{ record.run_id }}</span>
                             </td>
                             <td class="py-3 px-4 text-ink-secondary">
-                                {{ record.substation }}
+                                {{ record.substation or '—' }}
                             </td>
                             <td class="py-3 px-4 text-ink-muted font-mono font-mono-num">
-                                {{ record.voltage }}
+                                {{ record.voltage_rating or '—' }}
                             </td>
-                            <td class="py-3 px-4 font-mono font-medium font-mono-num {% if record.corr >= 0.95 %}text-sage{% elif record.corr >= 0.85 %}text-ochre{% else %}text-crimson{% endif %}">
-                                {{ record.corr }}
+                            <td class="py-3 px-4 font-mono font-medium font-mono-num {{ ccf_text_class(record.corr, record.status) }}">
+                                {{ '%.4f'|format(record.corr) }}
                             </td>
                             <td class="py-3 px-4 text-ink-secondary">
                                 {{ record.fault_type }}
                             </td>
                             <td class="py-3 px-4 text-center">
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold {% if record.status == 'Healthy' %}bg-sage-tint text-sage border border-sage-border{% elif record.status == 'Warning' %}bg-ochre-tint text-ochre border border-ochre-border{% else %}bg-crimson-tint text-crimson border border-crimson-border{% endif %}">
-                                    <span class="w-1.5 h-1.5 rounded-full {% if record.status == 'Healthy' %}bg-sage{% elif record.status == 'Warning' %}bg-ochre{% else %}bg-crimson{% endif %}"></span>
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border {{ row_style.badge }}">
+                                    <span class="w-1.5 h-1.5 rounded-full {{ row_style.dot }}"></span>
                                     {{ record.status }}
                                 </span>
                             </td>
                             <td class="py-3 px-4 text-right">
-                                <a href="/inspect/{{ record.id }}" class="inline-flex items-center gap-1 text-xs font-mono font-medium text-terracotta hover:opacity-80">
+                                <a href="/inspect/{{ record.run_id }}" class="inline-flex items-center gap-1 text-xs font-mono font-medium text-terracotta hover:opacity-80">
                                     <span>Workbench</span>
                                     <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
                                 </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="py-8 px-4 text-center text-xs text-ink-muted">
+                                No diagnostic runs recorded yet.
                             </td>
                         </tr>
                         {% endfor %}
@@ -571,9 +609,11 @@
         const isDark = document.documentElement.classList.contains('dark');
         const themeColors = getChartThemeColors(isDark);
 
-        const frequencies = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000, 2000000];
-        const healthyMags = [-42, -38, -35, -31, -26, -22, -30, -45, -55, -48, -42, -58, -62, -68, -75, -82];
-        const fieldMags   = [-42, -38, -35, -31, -26, -23, -34, -58, -68, -56, -49, -60, -63, -69, -76, -83];
+        const frequencies = {{ preview_run.frequencies | tojson if preview_run else '[]' }};
+        const healthyMags = {{ preview_run.magnitude_healthy | tojson if preview_run else '[]' }};
+        const fieldMags   = {{ preview_run.magnitude_uploaded | tojson if preview_run else '[]' }};
+
+        if (frequencies.length === 0) return;
 
         landingChart = new Chart(ctx.getContext('2d'), {
             type: 'line',
@@ -586,20 +626,20 @@
                         borderColor: '#246B49',
                         backgroundColor: 'rgba(36, 107, 73, 0.04)',
                         borderWidth: 2,
-                        pointRadius: 2,
+                        pointRadius: 0,
                         pointHoverRadius: 5,
-                        tension: 0.35,
+                        tension: 0.25,
                         borderDash: [5, 4]
                     },
                     {
-                        label: 'Field Test Sweep (Shifted)',
+                        label: 'Field Test Sweep',
                         data: fieldMags,
                         borderColor: '#CC785C',
                         backgroundColor: 'rgba(204, 120, 92, 0.08)',
                         borderWidth: 2.2,
-                        pointRadius: 2.5,
+                        pointRadius: 0,
                         pointHoverRadius: 6,
-                        tension: 0.35
+                        tension: 0.25
                     }
                 ]
             },
@@ -622,8 +662,14 @@
                         titleFont: { family: 'JetBrains Mono', size: 12 },
                         bodyFont: { family: 'JetBrains Mono', size: 11 },
                         callbacks: {
-                            title: (items) => `${items[0].label} Hz`,
-                            label: (item) => ` ${item.dataset.label}: ${item.parsed.y} dB`
+                            title: (items) => {
+                                const f = Number(items[0].label);
+                                return f >= 1000000 ? (f / 1000000).toFixed(2) + ' MHz' : (f >= 1000 ? (f / 1000).toFixed(1) + ' kHz' : f.toFixed(0) + ' Hz');
+                            },
+                            label: (item) => {
+                                const y = item.parsed?.y;
+                                return y != null ? ` ${item.dataset.label}: ${Number(y).toFixed(2)} dB` : ` ${item.dataset.label}: —`;
+                            }
                         }
                     }
                 },

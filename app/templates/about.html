@@ -290,7 +290,7 @@
                     $$\rho_{xy} = \frac{\sum_{i=1}^N (X_i - \bar{X})(Y_i - \bar{Y})}{\sqrt{\sum_{i=1}^N (X_i - \bar{X})^2 \sum_{i=1}^N (Y_i - \bar{Y})^2}}$$
                 </div>
                 <div class="text-xs font-mono text-ink-muted pt-1">
-                    <span>Threshold: $\rho \ge 0.95$ Normal · $0.85 \le \rho < 0.95$ Advisory · $\rho < 0.85$ Severe</span>
+                    <span>4-Tier CCF Thresholds: $\ge 0.98$ Healthy · $0.90\text{–}0.98$ Warning · $0.80\text{–}0.90$ Danger · $< 0.80$ Critical</span>
                 </div>
             </div>
 
@@ -366,7 +366,7 @@
                             <td class="py-3 px-4 font-medium text-ink-primary">Healthy Baseline Alignment</td>
                             <td class="py-3 px-4 font-mono text-sage">All Bands</td>
                             <td class="py-3 px-4 text-ink-secondary">Nominal geometric parameters</td>
-                            <td class="py-3 px-4 text-ink-secondary">Identical pole/zero tracks ($R^2 \ge 0.95$)</td>
+                            <td class="py-3 px-4 text-ink-secondary">Identical pole/zero tracks ($\text{CCF} \ge 0.98$)</td>
                             <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-sage-tint text-sage border border-sage-border">HEALTHY</span></td>
                         </tr>
                     </tbody>
@@ -392,22 +392,22 @@
             <div class="space-y-5">
                 <div>
                     <div class="flex items-center justify-between text-xs font-mono mb-2">
-                        <span class="text-ink-secondary">Pearson Cross-Correlation ($R^2$)</span>
+                        <span class="text-ink-secondary">Sub-band Correlation Coefficient (CCF)</span>
                         <span id="simCorrVal" class="font-bold text-ink-primary text-sm">0.88</span>
                     </div>
                     <input type="range" id="simCorr" min="0.50" max="1.00" step="0.01" value="0.88" 
                            oninput="updateSimulator()" class="w-full accent-terracotta cursor-pointer">
                     <div class="flex justify-between text-[10px] font-mono text-ink-muted mt-1">
-                        <span>0.50 (Severe)</span>
-                        <span>0.85 (Advisory)</span>
-                        <span>0.95 (Normal)</span>
-                        <span>1.00</span>
+                        <span>0.50 (&lt;0.80 Critical)</span>
+                        <span>0.80 (Danger)</span>
+                        <span>0.90 (Warning)</span>
+                        <span>0.98 (Healthy)</span>
                     </div>
                 </div>
 
                 <div>
                     <div class="flex items-center justify-between text-xs font-mono mb-2">
-                        <span class="text-ink-secondary">Peak Decibel Shift ($\Delta\text{dB}$)</span>
+                        <span class="text-ink-secondary">Maximum Magnitude Deviation ($\Delta\text{dB}$)</span>
                         <span id="simShiftVal" class="font-bold text-ink-primary text-sm">6.5 dB</span>
                     </div>
                     <input type="range" id="simShift" min="0" max="25" step="0.5" value="6.5" 
@@ -424,22 +424,22 @@
             <div class="bg-canvas-warm p-6 rounded-xl border border-border-subtle space-y-4">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-mono text-ink-muted uppercase">Evaluated Diagnosis</span>
-                    <span id="simStatusPill" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-ochre-tint text-ochre border border-ochre-border">
-                        WARNING
+                    <span id="simStatusPill" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-terracotta-tint text-terracotta border border-terracotta-border">
+                        DANGER
                     </span>
                 </div>
 
                 <div class="space-y-1">
                     <div class="text-[10px] font-mono text-ink-muted uppercase">Physical Condition</div>
                     <div id="simCondition" class="font-serif font-semibold text-lg text-ink-primary">
-                        Moderate Sub-Band Spectral Drift
+                        Significant Sub-Band Spectral Deviation
                     </div>
                 </div>
 
                 <div class="space-y-1">
                     <div class="text-[10px] font-mono text-ink-muted uppercase">Utility Recommendation</div>
                     <p id="simRecommendation" class="text-xs text-ink-secondary font-sans leading-relaxed">
-                        Verify core grounding straps and monitor winding leakage reactance during next maintenance outage.
+                        Significant frequency response shift detected (0.80 &le; CCF &lt; 0.90). Schedule internal inspection of windings and diagnostic follow-up.
                     </p>
                 </div>
             </div>
@@ -463,21 +463,26 @@
         const condition = document.getElementById('simCondition');
         const rec = document.getElementById('simRecommendation');
 
-        if (corr >= 0.95 && shift < 3.0) {
+        if (corr >= 0.98) {
             pill.className = "px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-sage-tint text-sage border border-sage-border";
             pill.textContent = "HEALTHY";
             condition.textContent = "Nominal Baseline Compliance";
-            rec.textContent = "Signature fully verified against factory baseline. Standard 36-month routine surveillance cycle recommended.";
-        } else if (corr >= 0.85 || shift < 8.0) {
+            rec.textContent = "Signature fully verified against baseline (CCF ≥ 0.98). Standard routine surveillance cycle recommended.";
+        } else if (corr >= 0.90) {
             pill.className = "px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-ochre-tint text-ochre border border-ochre-border";
             pill.textContent = "WARNING";
-            condition.textContent = "Moderate Sub-Band Spectral Drift";
-            rec.textContent = "Perform secondary low-voltage short-circuit impedance test and verify core ground continuity.";
+            condition.textContent = "Minor Sub-Band Spectral Drift";
+            rec.textContent = "Minor deviation detected (0.90 ≤ CCF < 0.98). Schedule a DGA (Dissolved Gas Analysis) to confirm internal state.";
+        } else if (corr >= 0.80) {
+            pill.className = "px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-terracotta-tint text-terracotta border border-terracotta-border";
+            pill.textContent = "DANGER";
+            condition.textContent = "Significant Sub-Band Spectral Deviation";
+            rec.textContent = "Significant frequency response shift detected (0.80 ≤ CCF < 0.90). Schedule internal inspection of windings and diagnostic follow-up.";
         } else {
             pill.className = "px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-crimson-tint text-crimson border border-crimson-border";
             pill.textContent = "CRITICAL";
             condition.textContent = "Severe Winding / Core Mechanical Deformation";
-            rec.textContent = "Immediate apparatus detanking and internal winding clamp inspection strongly recommended before re-energization.";
+            rec.textContent = "Severe frequency response shift (CCF < 0.80). Immediate apparatus detanking and internal winding clamp inspection recommended before re-energization.";
         }
     }
 </script>

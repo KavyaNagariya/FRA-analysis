@@ -53,6 +53,7 @@
                         'terracotta': 'var(--terracotta)',
                         'terracotta-dark': 'var(--terracotta-dark)',
                         'terracotta-tint': 'var(--terracotta-tint)',
+                        'terracotta-border': 'var(--terracotta-border)',
                         'sage': 'var(--sage)',
                         'sage-tint': 'var(--sage-tint)',
                         'sage-border': 'var(--sage-border)',
@@ -101,6 +102,7 @@
             --terracotta: #CC785C;
             --terracotta-dark: #B86347;
             --terracotta-tint: #FAF2EE;
+            --terracotta-border: #E8C4B6;
             --sage: #246B49;
             --sage-tint: #EFF7F2;
             --sage-border: #C8E6D5;
@@ -138,6 +140,7 @@
             --terracotta: #E08569;
             --terracotta-dark: #CC785C;
             --terracotta-tint: #2B1C18;
+            --terracotta-border: #5D3629;
             --sage: #38A169;
             --sage-tint: #14281E;
             --sage-border: #215137;
@@ -294,12 +297,13 @@
             <!-- Right: Status, Theme Toggle & Primary Action -->
             <div class="flex items-center gap-2.5">
                 {% if status %}
-                <div class="flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-mono font-medium {% if status == 'Healthy' %}bg-sage-tint text-sage border-sage-border{% elif status == 'Warning' %}bg-ochre-tint text-ochre border-ochre-border{% else %}bg-crimson-tint text-crimson border-crimson-border{% endif %}">
-                    <span class="w-1.5 h-1.5 rounded-full {% if status == 'Healthy' %}bg-sage{% elif status == 'Warning' %}bg-ochre{% else %}bg-crimson{% endif %}"></span>
+                {% set nav_style = status_style(status) %}
+                <div class="flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-mono font-medium {{ nav_style.badge }}">
+                    <span class="w-1.5 h-1.5 rounded-full {{ nav_style.dot }}"></span>
                     <span>{{ status | upper }}</span>
-                    {% if corr %}
+                    {% if corr is defined and corr is not none %}
                     <span class="text-ink-muted">·</span>
-                    <span class="text-ink-secondary font-mono-num">R² {{ corr }}</span>
+                    <span class="text-ink-secondary font-mono-num">r {{ '%.4f'|format(corr) }}</span>
                     {% endif %}
                 </div>
                 {% endif %}
