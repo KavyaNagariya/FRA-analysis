@@ -197,3 +197,42 @@ def test_generate_report_nested_diagnostic_dict(tmp_path):
     assert "Winding Deformation" in all_text
     assert "Component-Level Guidance" in all_text
     assert "radial or axial" in all_text.lower() or "radial" in all_text.lower()
+
+
+def test_generate_report_output_buffer_takes_precedence_over_output_path(tmp_path, sample_analysis_result):
+    """output_buffer streams PDF bytes in memory and takes precedence over output_path."""
+    buf = io.BytesIO()
+    unused_path = tmp_path / "should_not_be_created.pdf"
+    b64_plot = create_dummy_base64_image()
+
+    returned = generate_report(
+        sample_analysis_result,
+        bode_plot=b64_plot,
+        output_path=str(unused_path),
+        output_buffer=buf,
+    )
+
+    assert returned is buf
+    assert not unused_path.exists()
+    assert buf.tell() == 0
+    pdf_bytes = buf.read()
+    assert pdf_bytes.startswith(b"%PDF-")
+
+    reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
+    all_text = " ".join(page.extract_text() for page in reader.pages)
+    assert "Health Integrity Score" in all_text
+    assert "79.4" in all_text
+
+
+def test_generate_report_default_path_is_project_root_relative(tmp_path, monkeypatch, sample_analysis_result):
+    """When neither output_buffer nor output_path is supplied, writes to PROJECT_ROOT/reports/report.pdf."""
+    import src.report as report_module
+
+    monkeypatch.setattr(report_module, "PROJECT_ROOT", tmp_path)
+    output_path = generate_report(sample_analysis_result)
+
+    expected = tmp_path / "reports" / "report.pdf"
+    assert Path(output_path) == expected
+    assert expected.exists()
+    assert expected.stat().st_size > 0
+

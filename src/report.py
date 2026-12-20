@@ -120,24 +120,29 @@ def _extract_band_info(per_band, match_tokens, default_name, default_range):
     }
 
 
-def generate_report(result, bode_plot=None, output_path=None):
+def generate_report(result, bode_plot=None, output_path=None, output_buffer=None):
     """
     Generates an enriched, IEEE C57.149 compliant diagnostic PDF report.
     
     Parameters:
-    - result (dict): Diagnostic dictionary from advanced_analysis or run_pipeline.
+    - result (dict): Diagnostic dictionary from advanced_analysis, run_pipeline, or align_diagnostic_run.
     - bode_plot (str, optional): Base64 encoded Bode plot string or data URI.
-    - output_path (str, optional): Output PDF file path. Defaults to 'reports/report.pdf'.
+    - output_path (str, optional): Output PDF file path. Defaults to PROJECT_ROOT/'reports'/'report.pdf'.
+    - output_buffer (BinaryIO, optional): Writable binary stream (e.g. io.BytesIO) for in-memory PDF generation.
+      Takes precedence over output_path and the default path.
     
     Returns:
-    - str: Absolute or relative path to the generated PDF report.
+    - BinaryIO | str: output_buffer (rewound to position 0) if provided, otherwise the output PDF path.
     """
-    if output_path is None:
-        output_path = str(PROJECT_ROOT / "reports" / "report.pdf")
-        
-    out_dir = os.path.dirname(output_path)
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
+    if output_buffer is not None:
+        target = output_buffer
+    else:
+        if output_path is None:
+            output_path = str(PROJECT_ROOT / "reports" / "report.pdf")
+        out_dir = os.path.dirname(output_path)
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+        target = output_path
 
     # Resolve Bode plot from argument or result
     if bode_plot is None:
@@ -160,7 +165,7 @@ def generate_report(result, bode_plot=None, output_path=None):
 
     # Document Setup (Letter, 36pt margins for clean layout)
     doc = SimpleDocTemplate(
-        output_path,
+        target,
         pagesize=letter,
         leftMargin=36,
         rightMargin=36,
@@ -486,5 +491,9 @@ def generate_report(result, bode_plot=None, output_path=None):
 
     # Build the PDF document
     doc.build(content)
+
+    if output_buffer is not None:
+        output_buffer.seek(0)
+        return output_buffer
 
     return output_path
