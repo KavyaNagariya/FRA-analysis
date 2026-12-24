@@ -20,12 +20,13 @@ from src.db import (
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_default_database_url_is_project_root_sqlite(monkeypatch):
+def test_default_database_url_is_data_dir_sqlite(monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     url = get_default_database_url()
     assert url.startswith("sqlite:///")
     assert Path(url.removeprefix("sqlite:///")).resolve() == DEFAULT_SQLITE_PATH.resolve()
-    assert DEFAULT_SQLITE_PATH.parent == PROJECT_ROOT
+    assert DEFAULT_SQLITE_PATH.parent == PROJECT_ROOT / "data"
+    assert DEFAULT_SQLITE_PATH.name == "fra_diagnostics.db"
 
 
 def test_database_url_env_override(monkeypatch):

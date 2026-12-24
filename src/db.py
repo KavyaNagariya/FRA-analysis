@@ -31,8 +31,8 @@ from sqlalchemy.orm import (
 from src.preprocessor import preprocess_sweep
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SQLITE_PATH = PROJECT_ROOT / "fra_diagnostics.db"
 DATA_DIR = PROJECT_ROOT / "data"
+DEFAULT_SQLITE_PATH = DATA_DIR / "fra_diagnostics.db"
 
 
 def _utcnow() -> datetime:
@@ -40,7 +40,7 @@ def _utcnow() -> datetime:
 
 
 def get_default_database_url() -> str:
-    """Returns DATABASE_URL from the environment, defaulting to a project-root SQLite DB."""
+    """Returns DATABASE_URL from the environment, defaulting to data/fra_diagnostics.db."""
     env_url = os.environ.get("DATABASE_URL")
     if env_url and env_url.strip():
         return env_url.strip()
@@ -149,6 +149,9 @@ def create_db_engine(database_url: Optional[str] = None):
     url = database_url or get_default_database_url()
     connect_args = {}
     if url.startswith("sqlite"):
+        if url.startswith("sqlite:///") and not url.startswith("sqlite:///:memory:"):
+            db_path = Path(url.removeprefix("sqlite:///"))
+            db_path.parent.mkdir(parents=True, exist_ok=True)
         connect_args["check_same_thread"] = False
     engine = create_engine(url, connect_args=connect_args, future=True)
 
