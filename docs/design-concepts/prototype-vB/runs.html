@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FRA Intelligence — Variant B Prototype · Diagnostic Runs</title>
+  <script>(function(){try{var t=localStorage.getItem('fra-proto-vB-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=7">
+  <style>
+    .ledger-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 36px 0 24px;
+      flex-wrap: wrap;
+    }
+    .page-title {
+      font-family: var(--font-serif);
+      font-size: 38px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      margin: 6px 0 0;
+    }
+    .head-right {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .inline-counters {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-family: var(--font-mono);
+    }
+    .inline-counter strong {
+      display: block;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+    .inline-counter span {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tab-row {
+      display: flex;
+      align-items: stretch;
+      gap: 20px;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    .filter-tab {
+      border: none;
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      padding: 13px 2px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .filter-tab:hover { color: var(--ink); }
+    .filter-tab.active {
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: inset 0 -2px 0 var(--ink);
+    }
+    .filter-tab .cnt {
+      margin-left: 4px;
+      color: var(--ink-muted);
+    }
+    .search-bare {
+      width: 240px;
+      height: 32px;
+      padding: 0 4px 0 24px;
+      border: none;
+      border-bottom: 1px solid transparent;
+      background: transparent;
+      font-size: 13px;
+      color: var(--ink);
+      outline: none;
+    }
+    .search-bare:focus {
+      border-bottom-color: var(--ink);
+    }
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 2px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+    .ledger-wrap {
+      margin-top: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+    table.ledger {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px;
+    }
+    table.ledger th {
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-tint);
+      white-space: nowrap;
+    }
+    table.ledger td {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--ink);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    table.ledger tr:last-child td { border-bottom: none; }
+    table.ledger tbody tr:hover { background: var(--surface-tint); }
+    .num { font-family: var(--font-mono); text-align: right; }
+    th.num { text-align: right; }
+    .row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .empty-row {
+      text-align: center;
+      padding: 36px 20px !important;
+      color: var(--ink-muted) !important;
+      font-family: var(--font-mono);
+      font-size: 12px !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="topbar-slot"></div>
+
+  <main class="container">
+    <section class="ledger-head">
+      <div>
+        <div class="kicker">04 / DIAGNOSTIC RUNS</div>
+        <h1 class="page-title">Run Ledger</h1>
+      </div>
+      <div class="head-right">
+        <div class="inline-counters">
+          <div class="inline-counter"><strong id="cTotal">—</strong><span>Runs</span></div>
+          <div class="inline-counter"><strong id="cMeanR">—</strong><span>Mean r</span></div>
+          <div class="inline-counter"><strong id="cMeanS">—</strong><span>Mean Score</span></div>
+        </div>
+        <a href="workbench.html" class="btn btn-primary">+ Upload Sweep</a>
+      </div>
+    </section>
+
+    <section class="filter-strip" aria-label="Filter Diagnostic Runs">
+      <div class="tab-row" id="statusTabs" role="tablist"></div>
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <input type="text" id="searchInput" class="search-bare" placeholder="Filter asset or fault…">
+      </div>
+    </section>
+
+    <section class="ledger-wrap">
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Asset</th>
+            <th>Status</th>
+            <th>Fault Classification</th>
+            <th class="num">Global r</th>
+            <th class="num">Max &Delta;dB</th>
+            <th class="num">Score</th>
+            <th style="text-align:right;">Report</th>
+          </tr>
+        </thead>
+        <tbody id="ledgerBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span class="proto-note">PROTOTYPE &middot; VARIANT B (SWISS PRECISION) &middot; SHOWING ALL 28 REAL DB RUNS</span>
+      <span class="mono" style="font-size:11px;color:var(--ink-muted);" id="showingCount"></span>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="shared.js?v=7"></script>
+  <script>
+    FRA_UI.mountTopbar('runs');
+    const d = window.FRA_DATA;
+    const s = d.stats;
+
+    document.getElementById('cTotal').textContent = s.total;
+    document.getElementById('cMeanR').textContent = s.mean_corr != null ? s.mean_corr.toFixed(4) : '—';
+    document.getElementById('cMeanS').textContent = s.mean_composite_score != null ? s.mean_composite_score.toFixed(1) : '—';
+
+    const tabs = [
+      { key: 'ALL', label: 'All', count: s.total },
+      { key: 'Healthy', label: 'Healthy', count: s.healthy },
+      { key: 'Warning', label: 'Warning', count: s.warning },
+      { key: 'Danger', label: 'Danger', count: s.danger },
+      { key: 'Critical', label: 'Critical', count: s.critical },
+      { key: 'Insufficient Data', label: 'Insufficient', count: s.insufficient_data },
+    ];
+    let activeFilter = 'ALL';
+    let query = '';
+
+    const tabBox = document.getElementById('statusTabs');
+    tabBox.innerHTML = tabs.map(t => `
+      <button type="button" class="filter-tab ${t.key === activeFilter ? 'active' : ''}" data-key="${t.key}">
+        ${t.label}<span class="cnt">${t.count}</span>
+      </button>
+    `).join('');
+
+    function renderRows() {
+      const q = query.trim().toLowerCase();
+      const filtered = d.records.filter(r => {
+        if (activeFilter !== 'ALL' && r.status !== activeFilter) return false;
+        if (!q) return true;
+        return [r.asset_id, r.id, r.fault_type, r.status, String(r.run_id)].join(' ').toLowerCase().includes(q);
+      });
+      document.getElementById('showingCount').textContent = `Showing ${filtered.length} of ${d.records.length} runs`;
+
+      const body = document.getElementById('ledgerBody');
+      if (!filtered.length) {
+        body.innerHTML = '<tr><td colspan="8" class="empty-row">No Diagnostic Runs match the current filter.</td></tr>';
+        return;
+      }
+      body.innerHTML = filtered.map(r => {
+        const cls = FRA_UI.statusClass(r.status);
+        const target = d.featured[String(r.run_id)] ? r.run_id : 2;
+        const corr = r.corr != null ? Number(r.corr).toFixed(4) : '—';
+        const shift = r.shift != null ? Number(r.shift).toFixed(2) + ' dB' : '—';
+        const score = r.composite_score != null ? Number(r.composite_score).toFixed(1) : '—';
+        return `
+          <tr>
+            <td class="mono" style="color:var(--ink-muted);">#${String(r.run_id).padStart(2, '0')}</td>
+            <td class="mono" style="font-weight:600;">${r.asset_id || r.id || '—'}</td>
+            <td><span class="tag tag-${cls}">${r.status}</span></td>
+            <td style="color:var(--ink-secondary);">${r.fault_type}</td>
+            <td class="num">${corr}</td>
+            <td class="num">${shift}</td>
+            <td class="num" style="font-weight:600;">${score}</td>
+            <td style="text-align:right;">
+              <span class="row-actions">
+                <a href="inspect.html?run=${target}" class="link-accent">Inspect &#8599;</a>
+                <a href="inspect.html?run=${target}" class="link-accent" style="color:var(--ink-secondary);">PDF</a>
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    tabBox.querySelectorAll('.filter-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBox.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.key;
+        renderRows();
+      });
+    });
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      query = e.target.value;
+      renderRows();
+    });
+
+    renderRows();
+  </script>
+</body>
+</html>

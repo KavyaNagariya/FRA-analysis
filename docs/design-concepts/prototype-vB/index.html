@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FRA Intelligence — Variant B Prototype · Overview</title>
+  <script>(function(){try{var t=localStorage.getItem('fra-proto-vB-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=7">
+  <style>
+    /* ── 1. Asymmetric Hero ── */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 48px;
+      align-items: center;
+      padding: 48px 0 44px;
+    }
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: clamp(36px, 4.4vw, 56px);
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      font-weight: 500;
+      margin: 14px 0 16px;
+      color: var(--ink);
+    }
+    .hero-sub {
+      font-size: 15.5px;
+      line-height: 1.58;
+      color: var(--ink-secondary);
+      max-width: 470px;
+      margin: 0 0 26px;
+    }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .preview-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      min-width: 0;
+    }
+    .preview-head {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-tint);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+    .hero-diagram-body {
+      padding: 16px 20px 18px 14px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.85fr);
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+    }
+    .hero-diagram-img {
+      display: block;
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      margin: 0 auto;
+    }
+    .hero-img-dark { display: none; }
+    html[data-theme="dark"] .hero-img-light { display: none; }
+    html[data-theme="dark"] .hero-img-dark { display: block; }
+    .hero-callouts {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 4px 0;
+    }
+    .callout-item {
+      border-left: 2px solid var(--accent);
+      padding-left: 10px;
+    }
+    .callout-band {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+    .callout-desc {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      line-height: 1.35;
+      margin-top: 1px;
+    }
+    @media (max-width: 560px) {
+      .hero-diagram-body {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+      .hero-callouts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+    }
+    .preview-foot {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+    .legend-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11px;
+    }
+    .legend-swatch {
+      display: inline-block;
+      width: 11px;
+      height: 2px;
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+
+    /* ── 2. Hairline Telemetry Band ── */
+    .telemetry-band {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .telemetry-cell {
+      padding: 24px 24px 22px 0;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+    .telemetry-cell + .telemetry-cell { padding-left: 24px; }
+    .telemetry-cell:last-child { border-right: none; }
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: clamp(26px, 2.6vw, 34px);
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .telemetry-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    /* ── 3. Section Rhythm ── */
+    .section-block {
+      padding: 52px 0 0;
+    }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: clamp(25px, 2.5vw, 32px);
+      font-weight: 500;
+      letter-spacing: -0.018em;
+      margin: 6px 0 6px;
+      color: var(--ink);
+    }
+    .section-copy {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+      max-width: 620px;
+      margin: 0;
+    }
+
+    /* ── Real Embedded Interactive Anatomy Diagram ── */
+    .diagram-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .diagram-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-tint);
+      flex-wrap: wrap;
+    }
+    .glide-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      overflow: hidden;
+      flex-wrap: wrap;
+    }
+    .glide-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .glide-btn:last-child { border-right: none; }
+    .glide-btn:hover { background: var(--surface-subtle); color: var(--ink); }
+    .glide-btn.active { background: var(--ink); color: var(--bg); }
+    .diagram-frame-wrap {
+      width: 100%;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    #anatomyDiagramFrame {
+      display: block;
+      width: 100%;
+      min-height: 460px;
+      height: 580px;
+      border: 0;
+    }
+    .mapping-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .mapping-cell {
+      padding: 18px 20px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+    .mapping-cell:last-child { border-right: none; }
+    .mapping-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .mapping-band {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .mapping-cell p {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    /* ── 4. Methodology Pillars (flat hairline columns) ── */
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .pillar-col {
+      padding: 26px 28px 24px 0;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 0;
+    }
+    .pillar-col + .pillar-col { padding-left: 28px; }
+    .pillar-col:last-child { border-right: none; }
+    .pillar-col h3 {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      margin: 8px 0 8px;
+      color: var(--ink);
+    }
+    .pillar-col p {
+      font-size: 13.5px;
+      line-height: 1.58;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    /* ── 5. Recent Diagnostic Runs Snapshot ── */
+    .mini-ledger-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+    table.mini-ledger {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+    }
+    table.mini-ledger th {
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      padding: 11px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-tint);
+      white-space: nowrap;
+    }
+    table.mini-ledger td {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    table.mini-ledger tr:last-child td { border-bottom: none; }
+    table.mini-ledger tbody tr:hover { background: var(--surface-tint); }
+    .num { font-family: var(--font-mono); text-align: right; }
+    th.num { text-align: right; }
+
+    /* ── 6. Quiet Bottom CTA ── */
+    .cta-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 28px 0;
+      margin-top: 44px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    /* ── Responsive Breakpoints ── */
+    @media (max-width: 1024px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 28px; padding: 36px 0; }
+      .hero-sub { max-width: 100%; }
+      .mapping-strip, .pillars-grid { grid-template-columns: 1fr; }
+      .mapping-cell, .pillar-col {
+        border-right: none !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        border-bottom: 1px solid var(--border);
+      }
+      .mapping-cell:last-child, .pillar-col:last-child { border-bottom: none; }
+      .mapping-cell { padding-left: 16px !important; padding-right: 16px !important; }
+    }
+    @media (max-width: 720px) {
+      .telemetry-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .telemetry-cell {
+        border-bottom: 1px solid var(--border);
+        padding: 18px 14px 16px 0;
+      }
+      .telemetry-cell + .telemetry-cell { padding-left: 0; }
+      .telemetry-cell:nth-child(2n) { border-right: none; padding-left: 16px; }
+      .telemetry-cell:nth-child(n+3) { border-bottom: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="topbar-slot"></div>
+
+  <main class="container">
+    <!-- 01. Asymmetric Hero with Real Interactive Bode Preview -->
+    <section class="hero-grid">
+      <div>
+        <div class="kicker">01 / SFRA DIAGNOSTICS &middot; IEEE C57.149</div>
+        <h1 class="hero-title">Transformer diagnostics, grounded in physics.</h1>
+        <p class="hero-sub">
+          Sweep frequency response analysis calibrated to physical winding geometry, core magnetization, and inter-turn capacitance. Compare test sweeps against Healthy Baselines with full sub-band auditability.
+        </p>
+        <div class="hero-actions">
+          <a href="workbench.html" class="btn btn-primary">Open Workbench <span aria-hidden="true">&rarr;</span></a>
+          <a href="runs.html" class="link-underline">Diagnostic Runs</a>
+          <a href="#anatomy" class="link-underline">Interactive Apparatus</a>
+        </div>
+      </div>
+
+      <div class="preview-card">
+        <div class="preview-head">
+          <span>APPARATUS CUTAWAY &middot; SFRA MAPPING</span>
+          <span>IEEE C57.149</span>
+        </div>
+        <div class="hero-diagram-body">
+          <img src="assets/transformer-cutaway-hd.png" srcset="assets/transformer-cutaway-hd.png 2x" alt="Power transformer cutaway illustrating bushings, laminated core, disc windings, and tank ground signal paths" class="hero-diagram-img hero-img-light">
+          <img src="assets/transformer-cutaway-dark.png" srcset="assets/transformer-cutaway-dark.png 2x" alt="Power transformer cutaway illustrating bushings, laminated core, disc windings, and tank ground signal paths" class="hero-diagram-img hero-img-dark">
+          <div class="hero-callouts">
+            <div class="callout-item">
+              <div class="callout-band">HF &middot; &gt; 100 kHz</div>
+              <div class="callout-desc">Bushings &amp; terminal leads</div>
+            </div>
+            <div class="callout-item">
+              <div class="callout-band">LF &middot; &lt; 2 kHz</div>
+              <div class="callout-desc">Laminated core yoke</div>
+            </div>
+            <div class="callout-item">
+              <div class="callout-band">MF &middot; 2–100 kHz</div>
+              <div class="callout-desc">Disc winding coils</div>
+            </div>
+            <div class="callout-item">
+              <div class="callout-band">Ground &middot; Ref</div>
+              <div class="callout-desc">Core leg &amp; tank clamps</div>
+            </div>
+          </div>
+        </div>
+        <div class="preview-foot">
+          <span class="mono" style="font-size:11px;color:var(--ink-muted);">3-band physical-to-frequency response model</span>
+          <a href="#anatomy" class="link-accent">Explore Interactive Model &darr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hairline Telemetry Strip -->
+    <section class="telemetry-band" aria-label="Fleet telemetry summary">
+      <div class="telemetry-cell">
+        <div class="telemetry-val" id="statTotal">—</div>
+        <div class="telemetry-label">Diagnostic Runs</div>
+      </div>
+      <div class="telemetry-cell">
+        <div class="telemetry-val" id="statHealthy">—</div>
+        <div class="telemetry-label"><span class="dot dot-healthy"></span>Healthy</div>
+      </div>
+      <div class="telemetry-cell">
+        <div class="telemetry-val" id="statCritical">—</div>
+        <div class="telemetry-label"><span class="dot dot-critical"></span>Critical</div>
+      </div>
+      <div class="telemetry-cell">
+        <div class="telemetry-val" id="statMeanScore">—</div>
+        <div class="telemetry-label">Mean Composite Score</div>
+      </div>
+    </section>
+
+    <!-- 02. Real Live Interactive SFRA Diagnostic Comparator Anatomy Diagram -->
+    <section class="section-block" id="anatomy">
+      <div class="section-head">
+        <div>
+          <div class="kicker">02 / APPARATUS ANATOMY &middot; INTERACTIVE PHYSICAL MODEL</div>
+          <h2 class="section-title">The SFRA Diagnostic Comparator</h2>
+          <p class="section-copy">
+            A cutaway transformer core and disc winding specimen excited by a sweep frequency generator. Glide the tuned carriage across calibrated sub-bands to inspect how physical geometry drives resonance shifts.
+          </p>
+        </div>
+      </div>
+
+      <div class="diagram-shell">
+        <div class="diagram-toolbar">
+          <div class="glide-group" role="group" aria-label="Sub-band carriage controls">
+            <button type="button" class="glide-btn" data-stop="0"><span class="dot dot-warning"></span>Low &middot; Core</button>
+            <button type="button" class="glide-btn" data-stop="1"><span class="dot dot-critical"></span>Mid &middot; Winding</button>
+            <button type="button" class="glide-btn" data-stop="2"><span class="dot dot-healthy"></span>High &middot; Leads</button>
+            <button type="button" class="glide-btn" id="tourToggleBtn">&#9654; Auto Sweep</button>
+          </div>
+          <a href="diagram/sfra-comparator-light.html" id="fullDiagramLink" target="_blank" rel="noopener" class="btn btn-sm">
+            Full Apparatus View &#8599;
+          </a>
+        </div>
+
+        <div class="diagram-frame-wrap">
+          <iframe
+            id="anatomyDiagramFrame"
+            src="diagram/sfra-comparator-light.html?embed=true"
+            title="Interactive SFRA Diagnostic Comparator Anatomy Diagram"
+            loading="eager">
+          </iframe>
+        </div>
+
+        <div class="mapping-strip">
+          <div class="mapping-cell">
+            <div class="mapping-top">
+              <span class="mapping-band">LF &middot; &lt; 2 kHz</span>
+              <span class="tag tag-warning">Core &amp; Flux</span>
+            </div>
+            <p>Evaluates laminated core geometry, grounding straps, and magnetizing inductance (<span class="mono"><i>L</i><sub>m</sub></span>). Core shifts produce low-frequency anti-resonance drifts.</p>
+          </div>
+          <div class="mapping-cell">
+            <div class="mapping-top">
+              <span class="mapping-band">MF &middot; 2–100 kHz</span>
+              <span class="tag tag-critical">Winding Mechanics</span>
+            </div>
+            <p>Direct distributed RLC ladder (<span class="mono"><i>L</i><sub>s</sub>, <i>C</i><sub>s</sub>, <i>C</i><sub>g</sub></span>). Radial buckling and axial compression alter coil spacing, shifting notch resonances.</p>
+          </div>
+          <div class="mapping-cell">
+            <div class="mapping-top">
+              <span class="mapping-band">HF &middot; &gt; 100 kHz</span>
+              <span class="tag tag-healthy">Leads &amp; Bushings</span>
+            </div>
+            <p>Dominated by internal lead inductances (<span class="mono"><i>L</i><sub>lead</sub></span>) and bushing capacitances (<span class="mono"><i>C</i><sub>1</sub>, <i>C</i><sub>2</sub></span>). Sensitive to loose terminations and tap leads.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. Methodology Foundations (Flat Swiss 3-Column Strip) -->
+    <section class="section-block">
+      <div class="section-head">
+        <div>
+          <div class="kicker">03 / METHODOLOGY</div>
+          <h2 class="section-title">Rigorous foundations in apparatus physics</h2>
+          <p class="section-copy">
+            Every diagnostic finding pairs observable circuit parameters and IEEE sub-band correlation with an auditable record before de-tanking decisions are made.
+          </p>
+        </div>
+        <a href="standards.html" class="link-underline">Full Technical Specification &rarr;</a>
+      </div>
+
+      <div class="pillars-grid">
+        <div class="pillar-col">
+          <div>
+            <div class="kicker kicker-accent">01 &middot; RLC MODEL</div>
+            <h3>Distributed RLC Ladder</h3>
+            <p>Every transformer winding behaves as a passive ladder of series inductance (<span class="mono"><i>L</i><sub>s</sub></span>), mutual coupling (<span class="mono"><i>M</i></span>), and disc capacitances (<span class="mono"><i>C</i><sub>s</sub>, <i>C</i><sub>g</sub></span>). Mechanical deformation shifts those constants directly.</p>
+          </div>
+          <a href="standards.html#rlc-ladder" class="link-accent">Read circuit derivation &rarr;</a>
+        </div>
+        <div class="pillar-col">
+          <div>
+            <div class="kicker">02 &middot; STANDARDS</div>
+            <h3>IEEE C57.149 &amp; IEC 60076-18</h3>
+            <p>Sub-band partitioning isolates core displacement (&lt; 2 kHz) from winding axial/radial distortion (2–100 kHz) and lead or bushing anomalies (&gt; 100 kHz) on a standardized 500-point log grid.</p>
+          </div>
+          <a href="standards.html#sub-bands" class="link-accent">Inspect sub-band thresholds &rarr;</a>
+        </div>
+        <div class="pillar-col">
+          <div>
+            <div class="kicker">03 &middot; AUDITABILITY</div>
+            <h3>Defensible Audit Trail</h3>
+            <p>Every Sweep and immutable Diagnostic Run persists in a relational database with reproducible Global Correlation, Max &Delta;dB, Composite Score, and on-demand PDF reporting.</p>
+          </div>
+          <a href="runs.html" class="link-accent">Browse Run Ledger &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. Recent Diagnostic Runs Snapshot -->
+    <section class="section-block">
+      <div class="section-head">
+        <div>
+          <div class="kicker">04 / RECENT RUNS</div>
+          <h2 class="section-title">Latest Diagnostic Activity</h2>
+        </div>
+        <a href="runs.html" class="link-underline">View all 28 Diagnostic Runs &rarr;</a>
+      </div>
+
+      <div class="mini-ledger-wrap">
+        <table class="mini-ledger">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Asset</th>
+              <th>Status</th>
+              <th>Fault Classification</th>
+              <th class="num">Global r</th>
+              <th class="num">Max &Delta;dB</th>
+              <th class="num">Score</th>
+              <th style="text-align:right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="recentRunsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Quiet Bottom CTA -->
+    <section class="cta-strip">
+      <div>
+        <div class="font-serif" style="font-size:24px;font-weight:500;letter-spacing:-0.015em;color:var(--ink);">Ready to evaluate a transformer sweep?</div>
+        <div style="font-size:13px;color:var(--ink-secondary);margin-top:3px;">Upload a CSV or XLSX export (20 Hz – 2 MHz) for instant sub-band comparison.</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <a href="inspect.html?run=2" class="btn">Inspect Run #02</a>
+        <a href="workbench.html" class="btn btn-primary">Open Workbench &rarr;</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" style="margin-top:0;">
+    <div class="site-footer-inner">
+      <span class="proto-note">PROTOTYPE &middot; VARIANT B (SWISS PRECISION) &middot; LIVE INTERACTIVE SFRA DIAGRAM</span>
+      <span class="mono" style="font-size:11px;color:var(--ink-muted);">IEEE Std C57.149-2012 &middot; IEC 60076-18</span>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="shared.js?v=7"></script>
+  <script>
+    const frame = document.getElementById('anatomyDiagramFrame');
+    const fullLink = document.getElementById('fullDiagramLink');
+    const initialTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    if (frame && initialTheme === 'dark') {
+      frame.src = 'diagram/sfra-comparator.html?embed=true';
+    }
+    if (fullLink && initialTheme === 'dark') {
+      fullLink.href = 'diagram/sfra-comparator.html';
+    }
+
+    window.onFraThemeChange = function(theme) {
+      if (frame && frame.contentWindow) {
+        try { frame.contentWindow.postMessage({ type: 'setTheme', theme }, '*'); } catch (_) {}
+      }
+      if (fullLink) {
+        fullLink.href = theme === 'dark' ? 'diagram/sfra-comparator.html' : 'diagram/sfra-comparator-light.html';
+      }
+    };
+
+    FRA_UI.mountTopbar('');
+
+    // Dynamic height synchronization from the real interactive diagram iframe
+    window.addEventListener('message', function(event) {
+      if (!event.data) return;
+      if (event.data.type === 'diagramHeight' && typeof event.data.height === 'number' && event.data.height > 240) {
+        frame.style.height = event.data.height + 'px';
+      }
+    });
+
+    frame.addEventListener('load', function() {
+      const theme = document.documentElement.getAttribute('data-theme') || 'light';
+      try { frame.contentWindow.postMessage({ type: 'setTheme', theme }, '*'); } catch (_) {}
+    });
+
+    // Sub-band glide & tour controls
+    document.querySelectorAll('.glide-btn[data-stop]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.glide-btn[data-stop]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        try { frame.contentWindow.postMessage({ type: 'stopIndex', index: Number(btn.dataset.stop) }, '*'); } catch (_) {}
+      });
+    });
+    document.getElementById('tourToggleBtn').addEventListener('click', function() {
+      const active = this.classList.toggle('active');
+      this.innerHTML = active ? '&#9632; Stop Tour' : '&#9654; Auto Sweep';
+      try { frame.contentWindow.postMessage({ type: 'toggleTour' }, '*'); } catch (_) {}
+    });
+
+    // Populate real telemetry & Hero Bode preview
+    const d = window.FRA_DATA;
+    const pad2 = (n) => String(n).padStart(2, '0');
+    document.getElementById('statTotal').textContent = pad2(d.stats.total);
+    document.getElementById('statHealthy').textContent = pad2(d.stats.healthy);
+    document.getElementById('statCritical').textContent = pad2(d.stats.critical);
+    document.getElementById('statMeanScore').textContent = d.stats.mean_composite_score != null ? d.stats.mean_composite_score.toFixed(1) : '—';
+
+    const run2 = d.featured['2'];
+    // (Hero now showcases the transformer cutaway diagram; interactive comparator sits below.)
+
+    // Recent Diagnostic Runs snapshot (show Healthy #1, Run #2, plus latest 3)
+    const picks = [
+      d.records.find(r => r.run_id === 1),
+      d.records.find(r => r.run_id === 2),
+      ...d.records.slice(0, 3),
+    ].filter((r, i, arr) => r && arr.findIndex(x => x && x.run_id === r.run_id) === i);
+
+    document.getElementById('recentRunsBody').innerHTML = picks.map(r => {
+      const cls = FRA_UI.statusClass(r.status);
+      const target = d.featured[String(r.run_id)] ? r.run_id : 2;
+      return `
+        <tr>
+          <td class="mono" style="color:var(--ink-muted);">#${String(r.run_id).padStart(2, '0')}</td>
+          <td class="mono" style="font-weight:600;">${r.asset_id || r.id || '—'}</td>
+          <td><span class="tag tag-${cls}">${r.status}</span></td>
+          <td style="color:var(--ink-secondary);">${r.fault_type}</td>
+          <td class="num">${r.corr != null ? Number(r.corr).toFixed(4) : '—'}</td>
+          <td class="num">${r.shift != null ? Number(r.shift).toFixed(2) + ' dB' : '—'}</td>
+          <td class="num" style="font-weight:600;">${r.composite_score != null ? Number(r.composite_score).toFixed(1) : '—'}</td>
+          <td style="text-align:right;"><a href="inspect.html?run=${target}" class="link-accent">Inspect &#8599;</a></td>
+        </tr>
+      `;
+    }).join('');
+  </script>
+</body>
+</html>

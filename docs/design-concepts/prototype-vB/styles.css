@@ -1,0 +1,556 @@
+/* ============================================================================
+   FRA Intelligence — Variant B ("Swiss Precision Instrument") Prototype
+   Throwaway interactive HTML prototype for design validation.
+   Zero build step · Zero dependencies · Real data/fra_diagnostics.db curves.
+   ============================================================================ */
+
+:root {
+  --bg: #F7F7F5;
+  --surface: #FFFFFF;
+  --surface-subtle: #F1F0EC;
+  --surface-tint: #FBFBF9;
+  --border: #E2E1DC;
+  --border-strong: #C9C7BE;
+  --ink: #141413;
+  --ink-secondary: #52524E;
+  --ink-muted: #85847E;
+  --accent: #C45D3E;
+  --accent-bg: #FBF0EC;
+  --pine: #1E6042;
+  --pine-bg: #EAF3EE;
+  --pine-border: #C4DFD0;
+  --amber: #9C5700;
+  --amber-bg: #FBF3E4;
+  --amber-border: #EDD4A6;
+  --crimson: #AD2E24;
+  --crimson-bg: #FCECEB;
+  --crimson-border: #F2C3BF;
+  --btn-bg: #141413;
+  --btn-text: #F7F7F5;
+  --btn-hover: #2C2C29;
+  --grid-line: #ECEBE6;
+  --grid-major: #DEDCD5;
+  --zone-mf: rgba(20, 20, 19, 0.025);
+  --tip-bg: #141413;
+  --tip-text: #F7F7F5;
+  --tip-border: #2B2B27;
+  --tip-div: rgba(255, 255, 255, 0.16);
+  --tip-h: #6EE0A8;
+  --tip-t: #F09678;
+  --tip-d: #F2B866;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --radius: 4px;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --bg: #111110;
+  --surface: #181816;
+  --surface-subtle: #21211E;
+  --surface-tint: #151513;
+  --border: #2D2D28;
+  --border-strong: #43433C;
+  --ink: #F2F1EC;
+  --ink-secondary: #C2C0B6;
+  --ink-muted: #919087;
+  --accent: #DE7859;
+  --accent-bg: #2A1B16;
+  --pine: #4BB583;
+  --pine-bg: #14261E;
+  --pine-border: #264F3C;
+  --amber: #E09B3E;
+  --amber-bg: #291F12;
+  --amber-border: #553E1E;
+  --crimson: #E66458;
+  --crimson-bg: #2B1715;
+  --crimson-border: #5A2C28;
+  --btn-bg: #F2F1EC;
+  --btn-text: #141413;
+  --btn-hover: #FFFFFF;
+  --grid-line: #262622;
+  --grid-major: #3B3B35;
+  --zone-mf: rgba(255, 255, 255, 0.032);
+  --tip-bg: #0B0B0A;
+  --tip-text: #F2F1EC;
+  --tip-border: #3E3E38;
+  --tip-div: rgba(255, 255, 255, 0.14);
+  --tip-h: #4BB583;
+  --tip-t: #DE7859;
+  --tip-d: #E09B3E;
+  color-scheme: dark;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button, input, select {
+  font-family: inherit;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 36px;
+}
+
+/* ── Top Navigation Bar (56px, exact across all 5 pages) ── */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 56px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-inner {
+  max-width: 1360px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 36px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.font-serif {
+  font-family: var(--font-serif);
+}
+
+.brand-version {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 3px;
+  padding: 1px 6px;
+}
+
+.topnav {
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  height: 100%;
+  margin-left: 8px;
+  padding-left: 24px;
+  border-left: 1px solid var(--border);
+}
+
+.topnav a {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 0 2px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.topnav a:hover {
+  color: var(--ink);
+}
+
+.topnav a.active {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--ink);
+}
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.icon-btn:hover {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  border-color: var(--border);
+}
+
+/* ── Prototype Switcher Ribbon (tiny quiet footer bar) ── */
+.proto-note {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+
+/* ── Typography & Buttons ── */
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.kicker-accent {
+  color: var(--accent);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: var(--surface-subtle);
+  border-color: var(--ink-muted);
+}
+
+.btn-primary {
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  border-color: var(--btn-bg);
+}
+
+.btn-primary:hover {
+  background: var(--btn-hover);
+  border-color: var(--btn-hover);
+}
+
+.btn-primary:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.btn-sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+.link-underline {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  border-bottom: 1px solid var(--border-strong);
+  padding-bottom: 2px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.link-underline:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.link-accent {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+  transition: opacity 0.15s ease;
+}
+
+.link-accent:hover {
+  text-decoration: underline;
+}
+
+/* ── Status Tags & Dots ── */
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sq {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
+  flex-shrink: 0;
+}
+
+.dot-healthy, .sq-healthy { background: var(--pine); }
+.dot-warning, .sq-warning { background: var(--amber); }
+.dot-danger, .sq-danger { background: var(--accent); }
+.dot-critical, .sq-critical { background: var(--crimson); }
+.dot-insufficient, .sq-insufficient { background: var(--ink-muted); }
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.tag-healthy { color: var(--pine); background: var(--pine-bg); border-color: var(--pine-border); }
+.tag-warning { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-border); }
+.tag-danger { color: var(--accent); background: var(--accent-bg); border-color: var(--amber-border); }
+.tag-critical { color: var(--crimson); background: var(--crimson-bg); border-color: var(--crimson-border); }
+.tag-insufficient { color: var(--ink-secondary); background: var(--surface-subtle); border-color: var(--border); }
+
+/* ── Toggle Switch ── */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-track {
+  position: absolute;
+  inset: 0;
+  background: var(--border-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.switch input:checked + .switch-track {
+  background: var(--btn-bg);
+}
+
+.switch input:checked + .switch-track::after {
+  background: var(--btn-text);
+  transform: translateX(16px);
+}
+
+/* ── Page Footer ── */
+.site-footer {
+  border-top: 1px solid var(--border);
+  margin-top: 48px;
+}
+
+.site-footer-inner {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 18px 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* ── Interactive Bode Plot Scroll Wrapper, Tooltip & Sweep Animation ── */
+.bode-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.bode-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.bode-scroll::-webkit-scrollbar {
+  height: 7px;
+}
+
+.bode-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.bode-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.bode-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
+}
+
+.bode-svg-full {
+  display: block;
+  width: 100%;
+  min-width: 780px;
+  height: auto;
+}
+
+.bode-svg-compact {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bode-tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--tip-bg);
+  color: var(--tip-text);
+  border: 1px solid var(--tip-border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  white-space: nowrap;
+  z-index: 20;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+
+.bode-tooltip.visible {
+  opacity: 1;
+}
+
+/* ── Mobile Nav Drawer & Responsive Breakpoints ── */
+.mobile-menu-btn {
+  display: none;
+}
+
+.mobile-nav {
+  display: none;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 20px 12px;
+}
+
+.mobile-nav.open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mobile-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  border-radius: var(--radius);
+  border-left: 2px solid transparent;
+}
+
+.mobile-nav a:hover {
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.mobile-nav a.active {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--surface-subtle);
+  border-left-color: var(--ink);
+}
+
+@media (max-width: 960px) {
+  .container, .topbar-inner, .site-footer-inner {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .topbar-inner { gap: 20px; }
+  .topnav {
+    gap: 16px;
+    padding-left: 16px;
+    margin-left: 0;
+  }
+  .brand-version { display: none; }
+}
+
+@media (max-width: 680px) {
+  .topnav { display: none; }
+  .mobile-menu-btn { display: inline-flex; }
+  .topbar-inner { gap: 12px; }
+  .brand { font-size: 14px; gap: 8px; }
+}

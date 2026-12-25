@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FRA Intelligence — Variant B Prototype · Workbench</title>
+  <script>(function(){try{var t=localStorage.getItem('fra-proto-vB-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=7">
+  <style>
+    .page-head {
+      padding: 44px 0 32px;
+      border-bottom: 1px solid var(--border);
+    }
+    .page-title {
+      font-family: var(--font-serif);
+      font-size: 38px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      margin: 8px 0 0;
+    }
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.32fr 0.96fr;
+      gap: 64px;
+      padding: 40px 0 24px;
+      align-items: start;
+    }
+    .dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 224px;
+      padding: 32px 24px;
+      background: var(--surface);
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+    }
+    .dropzone-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 14px 0 6px;
+      color: var(--ink);
+    }
+    .dropzone-spec {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .spec-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .spec-row label {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .spec-row .hint {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+    .text-input {
+      width: 240px;
+      height: 36px;
+      padding: 0 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .text-input:focus {
+      border-color: var(--ink);
+    }
+    .submit-bar {
+      padding-top: 20px;
+    }
+    .submit-bar .btn-primary {
+      width: 100%;
+      height: 40px;
+      font-weight: 600;
+    }
+    .registry-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .asset-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto 18px;
+      align-items: center;
+      gap: 16px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s ease;
+    }
+    .asset-row:hover {
+      background: var(--surface-subtle);
+      margin: 0 -10px;
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+    .asset-id {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .asset-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .asset-score {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      min-width: 44px;
+      text-align: right;
+    }
+    .notice {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border: 1px solid var(--pine-border);
+      background: var(--pine-bg);
+      color: var(--pine);
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      display: none;
+    }
+    .notice.show { display: block; }
+    @media (max-width: 960px) {
+      .split-grid { grid-template-columns: 1fr; gap: 36px; }
+      .text-input { width: 170px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="topbar-slot"></div>
+
+  <main class="container">
+    <div class="page-head">
+      <div class="kicker">02 / WORKBENCH</div>
+      <h1 class="page-title">New Sweep Analysis</h1>
+    </div>
+
+    <div class="split-grid">
+      <!-- Left: Precision Upload Zone -->
+      <section>
+        <form id="uploadForm">
+          <label for="fileInput" class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" accept=".csv,.xlsx" hidden>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--ink-secondary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <div class="dropzone-title" id="dropTitle">Drop CSV or XLSX sweep export</div>
+            <div class="dropzone-spec" id="dropSpec">20 Hz – 2 MHz &middot; Freq (Hz), Mag (dB), optional Phase &middot; Max 10 MB</div>
+          </label>
+
+          <div class="spec-row">
+            <div>
+              <label for="assetIdInput">Asset ID <span style="color:var(--ink-muted);font-weight:400;">(optional)</span></label>
+              <span class="hint">Matches existing Transformer Asset or registers a new one.</span>
+            </div>
+            <input type="text" id="assetIdInput" class="text-input" placeholder="e.g. TX-400KV-NORTH-04">
+          </div>
+
+          <div class="spec-row">
+            <div>
+              <label for="baselineSwitch">Assign as Healthy Baseline</label>
+              <span class="hint">Store single-sweep upload as reference baseline (no Diagnostic Run).</span>
+            </div>
+            <label class="switch" aria-label="Assign as Healthy Baseline">
+              <input type="checkbox" id="baselineSwitch">
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="submit-bar">
+            <button type="submit" id="runBtn" class="btn btn-primary" disabled>Run Diagnostic Analysis</button>
+          </div>
+          <div class="notice" id="demoNotice"></div>
+        </form>
+      </section>
+
+      <!-- Right: Quick-Load Registered Assets -->
+      <aside>
+        <div class="registry-head">
+          <span class="kicker">REGISTERED ASSETS</span>
+          <span class="mono" style="font-size:11px;color:var(--ink-muted);" id="assetCount">00</span>
+        </div>
+        <div id="assetList"></div>
+        <p style="font-size:12px;color:var(--ink-muted);margin:14px 0 0;">
+          Click any asset to inspect its latest Diagnostic Run.
+        </p>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span class="proto-note">PROTOTYPE &middot; VARIANT B (SWISS PRECISION) &middot; IN-MEMORY DEMO</span>
+      <a href="runs.html" class="link-accent">View all 28 Diagnostic Runs &rarr;</a>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="shared.js?v=7"></script>
+  <script>
+    FRA_UI.mountTopbar('workbench');
+    const d = window.FRA_DATA;
+
+    const list = document.getElementById('assetList');
+    const previewAssets = d.assets.slice(0, 6);
+    document.getElementById('assetCount').textContent = String(d.assets.length).padStart(2, '0');
+
+    list.innerHTML = previewAssets.map(a => {
+      const cls = FRA_UI.statusClass(a.status);
+      const color = cls === 'healthy' ? 'var(--pine)' : cls === 'critical' ? 'var(--crimson)' : cls === 'danger' ? 'var(--accent)' : cls === 'warning' ? 'var(--amber)' : 'var(--ink-muted)';
+      const score = a.composite_score != null ? Number(a.composite_score).toFixed(1) : '—';
+      const targetRun = d.featured[String(a.latest_run_id)] ? a.latest_run_id : 2;
+      return `
+        <a href="inspect.html?run=${targetRun}" class="asset-row">
+          <span class="asset-id">${a.asset_id}</span>
+          <span class="asset-status" style="color:${color};"><span class="dot dot-${cls}"></span>${a.status || 'No runs'}</span>
+          <span class="asset-score">${score}</span>
+          <span class="mono" style="color:var(--ink-muted);font-size:13px;">&#8599;</span>
+        </a>
+      `;
+    }).join('');
+
+    const fileInput = document.getElementById('fileInput');
+    const dropzone = document.getElementById('dropzone');
+    const dropTitle = document.getElementById('dropTitle');
+    const dropSpec = document.getElementById('dropSpec');
+    const runBtn = document.getElementById('runBtn');
+    const notice = document.getElementById('demoNotice');
+
+    function handleFile(file) {
+      if (!file) return;
+      dropTitle.textContent = file.name;
+      dropSpec.textContent = `${(file.size / 1024).toFixed(1)} KB · Ready for validation & IEEE C57.149 scoring`;
+      runBtn.disabled = false;
+      notice.classList.remove('show');
+    }
+
+    fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+    ['dragenter', 'dragover'].forEach(ev => dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    }));
+    ['dragleave', 'drop'].forEach(ev => dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+    }));
+    dropzone.addEventListener('drop', (e) => handleFile(e.dataTransfer.files[0]));
+
+    document.getElementById('uploadForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const isBase = document.getElementById('baselineSwitch').checked;
+      const aid = document.getElementById('assetIdInput').value.trim() || 'UNASSIGNED';
+      notice.textContent = isBase
+        ? `Prototype preview: would assign '${dropTitle.textContent}' as Healthy Baseline for ${aid}.`
+        : `Prototype preview: would run IEEE C57.149 analysis on '${dropTitle.textContent}' (${aid}) and open Active Inspection.`;
+      notice.classList.add('show');
+    });
+  </script>
+</body>
+</html>

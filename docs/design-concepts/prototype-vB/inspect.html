@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FRA Intelligence — Variant B Prototype · Active Inspection</title>
+  <script>(function(){try{var t=localStorage.getItem('fra-proto-vB-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=7">
+  <style>
+    .spec-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .spec-items {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+    .spec-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--border-strong);
+    }
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+    .kpi-cell {
+      padding: 20px 24px 18px 0;
+      border-right: 1px solid var(--border);
+    }
+    .kpi-cell + .kpi-cell { padding-left: 24px; }
+    .kpi-cell:last-child { border-right: none; }
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+    .kpi-unit {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin-left: 4px;
+    }
+    .kpi-label {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .plot-card {
+      margin-top: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px 14px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .plot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .plot-controls {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .series-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .series-toggle.active[data-series="baseline"] { color: var(--pine); background: var(--pine-bg); border-color: var(--pine-border); }
+    .series-toggle.active[data-series="test"] { color: var(--accent); background: var(--accent-bg); border-color: var(--amber-border); }
+    .series-toggle.active[data-series="delta"] { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-border); }
+    .legend-swatch {
+      width: 11px;
+      height: 2px;
+      border-radius: 1px;
+    }
+    .readout-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      background: var(--surface-tint);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      flex-wrap: wrap;
+    }
+    .readout-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .readout-strip strong { font-weight: 600; color: var(--ink); }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 5px 10px;
+      cursor: pointer;
+      border-right: 1px solid var(--border);
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .subband-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin-top: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .subband-cell {
+      padding: 16px 20px;
+      border-right: 1px solid var(--border);
+    }
+    .subband-cell:last-child { border-right: none; }
+    .subband-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .subband-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .subband-desc {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+    .subband-metrics {
+      margin-top: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
+      display: flex;
+      gap: 18px;
+    }
+    .subband-metrics strong { color: var(--ink); font-weight: 600; }
+    .rec-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-top: 16px;
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--ink-secondary);
+      flex-wrap: wrap;
+    }
+    .run-select {
+      height: 32px;
+      line-height: 30px;
+      padding: 0 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      vertical-align: middle;
+    }
+    @media (max-width: 960px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-cell { border-bottom: 1px solid var(--border); min-width: 0; }
+      .kpi-cell:nth-child(2n) { border-right: none; }
+      .subband-strip { grid-template-columns: 1fr; }
+      .subband-cell { border-right: none; border-bottom: 1px solid var(--border); }
+      .subband-cell:last-child { border-bottom: none; }
+    }
+    @media (max-width: 680px) {
+      .kpi-cell { padding: 14px 12px 12px 0; }
+      .kpi-cell + .kpi-cell { padding-left: 0; }
+      .kpi-cell:nth-child(2n) { padding-left: 12px; }
+      .plot-card { padding: 14px 12px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="topbar-slot"></div>
+
+  <main class="container">
+    <div class="spec-bar">
+      <div class="spec-items" id="specItems"></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <select id="runSwitcher" class="run-select" aria-label="Switch demo Diagnostic Run"></select>
+        <a href="workbench.html" class="btn btn-sm">New Sweep</a>
+        <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">Download PDF</button>
+      </div>
+    </div>
+
+    <section class="kpi-strip" aria-label="Diagnostic Run summary metrics">
+      <div class="kpi-cell">
+        <div class="kpi-value"><span id="kpiScore">—</span><span class="kpi-unit">/100</span></div>
+        <div class="kpi-label">Composite Score</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-value" id="kpiCorr">—</div>
+        <div class="kpi-label">Global Correlation</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-value"><span id="kpiShift">—</span><span class="kpi-unit">dB</span></div>
+        <div class="kpi-label">Max Deviation (&Delta;dB)</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-value" id="kpiBw" style="font-size:clamp(18px,1.8vw,24px);white-space:nowrap;">—</div>
+        <div class="kpi-label" id="kpiPts">Bandwidth</div>
+      </div>
+    </section>
+
+    <section class="plot-card">
+      <div class="plot-head">
+        <span class="kicker" style="color:var(--ink);font-weight:600;">BODE MAGNITUDE &middot; 20 log&#8321;&#8320;(V<sub>out</sub> / V<sub>in</sub>)</span>
+        <div class="plot-controls">
+          <div class="legend" id="seriesToggles" role="group" aria-label="Toggle plot traces">
+            <button type="button" class="series-toggle active" data-series="baseline"><span class="legend-swatch" style="background:var(--pine);"></span>Baseline</button>
+            <button type="button" class="series-toggle active" data-series="test"><span class="legend-swatch" style="background:var(--accent);"></span>Test Sweep</button>
+            <button type="button" class="series-toggle active" data-series="delta"><span class="legend-swatch" style="background:var(--amber);"></span>|&Delta;dB|</button>
+          </div>
+          <div class="seg-group" id="zoomControls" role="group" aria-label="Frequency band zoom">
+            <button type="button" class="seg-btn active" data-range="ALL">ALL</button>
+            <button type="button" class="seg-btn" data-range="LF">LF</button>
+            <button type="button" class="seg-btn" data-range="MF">MF</button>
+            <button type="button" class="seg-btn" data-range="HF">HF</button>
+          </div>
+          <button type="button" id="replayAnimBtn" class="series-toggle" title="Replay sweep animation" aria-label="Replay sweep animation" style="color:var(--ink-secondary);padding:0 8px;">&#8635; Replay</button>
+        </div>
+      </div>
+      <div class="readout-strip" aria-live="polite">
+        <div class="readout-group">
+          <span>FREQ: <strong id="rdFreq">Hover over plot</strong></span>
+          <span>BASELINE: <strong id="rdBase" style="color:var(--pine);">—</strong></span>
+          <span>TEST: <strong id="rdTest" style="color:var(--accent);">—</strong></span>
+        </div>
+        <span>|&Delta;dB|: <strong id="rdDelta" style="color:var(--amber);">—</strong></span>
+      </div>
+      <div id="activeBodePlot"></div>
+    </section>
+
+    <section class="subband-strip" id="subbandStrip" aria-label="Diagnostic Sub-bands"></section>
+
+    <div class="rec-bar">
+      <div><span class="kicker" style="margin-right:10px;">RECOMMENDED ACTION</span><span id="recText" class="font-serif" style="color:var(--ink);font-size:15.5px;">—</span></div>
+      <span class="proto-note">PROTOTYPE &middot; HOVER PLOT FOR CROSSHAIR</span>
+    </div>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="shared.js?v=7"></script>
+  <script>
+    FRA_UI.mountTopbar('workbench');
+    const d = window.FRA_DATA;
+    const params = new URLSearchParams(location.search);
+    let currentRunId = d.featured[params.get('run')] ? params.get('run') : '2';
+    let currentRange = 'ALL';
+    const seriesState = { baseline: true, test: true, delta: true };
+
+    const switcher = document.getElementById('runSwitcher');
+    Object.values(d.featured).forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = String(r.run_id);
+      opt.textContent = `Run #${String(r.run_id).padStart(2, '0')} · ${r.asset_id} (${r.status})`;
+      if (String(r.run_id) === currentRunId) opt.selected = true;
+      switcher.appendChild(opt);
+    });
+
+    function render(animateKeys = null) {
+      const r = d.featured[currentRunId];
+      const cls = FRA_UI.statusClass(r.status);
+      document.getElementById('specItems').innerHTML = `
+        <span style="font-weight:600;color:var(--ink);font-size:13.5px;">${r.asset_id}</span>
+        <span class="spec-sep"></span>
+        <span>RUN #${String(r.run_id).padStart(2, '0')}</span>
+        <span class="spec-sep"></span>
+        <span style="display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--${cls === 'healthy' ? 'pine' : cls === 'warning' ? 'amber' : cls === 'danger' ? 'accent' : 'crimson'});">
+          <span class="sq sq-${cls}"></span>${r.status.toUpperCase()} &middot; ${r.severity.toUpperCase()}
+        </span>
+        <span class="spec-sep"></span>
+        <span style="text-transform:uppercase;">${r.fault_type} (${r.confidence.toFixed(0)}% ML)</span>
+      `;
+
+      document.getElementById('kpiScore').textContent = r.composite_score.toFixed(1);
+      document.getElementById('kpiCorr').textContent = r.correlation.toFixed(4);
+      document.getElementById('kpiShift').textContent = r.shift.toFixed(2);
+      document.getElementById('kpiBw').textContent = `${FRA_UI.fmtHz(r.native_freq_min || 20)} – ${FRA_UI.fmtHz(r.native_freq_max || 1e6)}`;
+      document.getElementById('kpiPts').textContent = r.native_point_count ? `Bandwidth · ${r.native_point_count} native pts` : 'Bandwidth';
+      document.getElementById('recText').textContent = r.recommendation || 'No action required.';
+
+      FRA_UI.renderBodeChart(document.getElementById('activeBodePlot'), {
+        freq: r.freq,
+        healthy: r.healthy,
+        faulty: r.faulty,
+        range: currentRange,
+        height: 365,
+        compact: false,
+        interactive: true,
+        showZoneLabels: true,
+        showBaseline: seriesState.baseline,
+        showTest: seriesState.test,
+        showDelta: seriesState.delta,
+        animateKeys,
+        onHover: (pt) => {
+          document.getElementById('rdFreq').textContent = pt ? FRA_UI.fmtHz(pt.f) : 'Hover over plot';
+          document.getElementById('rdBase').textContent = (pt && pt.h != null) ? pt.h.toFixed(2) + ' dB' : '—';
+          document.getElementById('rdTest').textContent = (pt && pt.t != null) ? pt.t.toFixed(2) + ' dB' : '—';
+          document.getElementById('rdDelta').textContent = (pt && pt.d != null) ? pt.d.toFixed(2) + ' dB' : '—';
+        },
+      });
+
+      const meta = [
+        { key: 'Low (Core)', title: 'LF · < 2 kHz', desc: 'Core & Magnetization' },
+        { key: 'Mid (Winding)', title: 'MF · 2–100 kHz', desc: 'Winding Geometry' },
+        { key: 'High (Insulation)', title: 'HF · > 100 kHz', desc: 'Leads & Bushings' },
+      ];
+      document.getElementById('subbandStrip').innerHTML = meta.map(m => {
+        const b = r.per_band[m.key] || {};
+        const bc = FRA_UI.statusClass(b.status);
+        const ccf = b.ccf != null ? Number(b.ccf).toFixed(4) : 'N/A';
+        const dev = b.max_dev != null ? Number(b.max_dev).toFixed(2) : 'N/A';
+        return `
+          <div class="subband-cell">
+            <div class="subband-top">
+              <div>
+                <div class="subband-title">${m.title}</div>
+                <div class="subband-desc">${m.desc}</div>
+              </div>
+              <span class="tag tag-${bc}">${b.status || 'Insufficient Data'}</span>
+            </div>
+            <div class="subband-metrics">
+              <span>CCF <strong>${ccf}</strong></span>
+              <span>&Delta;dB <strong>${dev}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    switcher.addEventListener('change', (e) => {
+      currentRunId = e.target.value;
+      history.replaceState(null, '', `?run=${currentRunId}`);
+      render();
+    });
+
+    document.getElementById('replayAnimBtn').addEventListener('click', () => render(null));
+
+    document.querySelectorAll('#seriesToggles .series-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.series;
+        seriesState[k] = !seriesState[k];
+        btn.classList.toggle('active', seriesState[k]);
+        // Only sweep-animate the newly enabled trace; never redraw already-drawn lines!
+        render(seriesState[k] ? [k] : []);
+      });
+    });
+
+    document.querySelectorAll('#zoomControls .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#zoomControls .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentRange = btn.dataset.range;
+        render(null);
+      });
+    });
+
+    render(null);
+  </script>
+</body>
+</html>
