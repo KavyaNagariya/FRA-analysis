@@ -135,6 +135,16 @@ def run_pipeline(uploaded_data, baseline_data=None, generate_pdf=False, pdf_outp
             analysis.get("per_band", {}),
             ingest_warnings,
         )
+        result_dict["native_frequencies"] = list(raw_sweep["frequencies"])
+        result_dict["native_phases"] = (
+            list(raw_sweep["phases"]) if raw_sweep.get("phases") is not None else None
+        )
+        result_dict["native_point_count"] = int(
+            sweep_prep.attrs.get("native_point_count", len(raw_sweep["frequencies"]))
+        )
+        if raw_sweep["frequencies"]:
+            result_dict["native_freq_min"] = float(min(raw_sweep["frequencies"]))
+            result_dict["native_freq_max"] = float(max(raw_sweep["frequencies"]))
 
         for target_key, candidate_names in known_keys.items():
             for meta_k, meta_v in metadata.items():
@@ -145,17 +155,19 @@ def run_pipeline(uploaded_data, baseline_data=None, generate_pdf=False, pdf_outp
         # Generate Bode comparison plot
         try:
             from src.plotter import generate_comparison_plot
-            result_dict["bode_plot"] = generate_comparison_plot(baseline_prep, sweep_prep)
+            result_dict["bode_plot"] = generate_comparison_plot(
+                baseline_prep, sweep_prep, theme="light"
+            )
         except Exception as e:
             print(f"Warning generating Bode plot: {e}")
 
-        # Optional PDF report generation
+        # Optional PDF report generation (let report.py render its stacked Bode + residual plot)
         if generate_pdf:
             try:
                 from src.report import generate_report
                 pdf_path = generate_report(
                     result_dict,
-                    bode_plot=result_dict.get("bode_plot"),
+                    bode_plot=None,
                     output_path=pdf_output_path
                 )
                 result_dict["pdf_path"] = pdf_path

@@ -235,8 +235,15 @@ def test_align_diagnostic_run_maps_fields_and_interpolates_without_db_writes(tmp
         assert aligned["warnings"] == run.warnings
         assert aligned["recommendation"] == run.recommendation
         assert aligned["transformer_id"] == "TX-220KV-AUTO-03"
+        assert aligned["voltage_rating"] == "220 kV"
         assert aligned["winding_type"] == "HV"
         assert aligned["test_date"] == "2026-03-05"
+        assert aligned["baseline_label"] == "Canonical Reference Sweep"
+        assert aligned["baseline_is_system_default"] is True
+        assert aligned["baseline_source_filename"] == "fra_healthy.csv"
+        assert aligned["native_phases"] is not None
+        assert len(aligned["native_phases"]) == len(aligned["native_frequencies"])
+        assert aligned["baseline_native_phases"] is None
 
         assert len(aligned["frequencies"]) == 500
         assert len(aligned["magnitude_healthy"]) == 500

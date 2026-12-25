@@ -71,8 +71,11 @@ def test_reports_endpoint_streams_pdf_from_memory(isolated_app):
     assert resp.data.startswith(b"%PDF-")
 
     reader = pypdf.PdfReader(io.BytesIO(resp.data))
-    all_text = " ".join(page.extract_text() for page in reader.pages)
-    assert "Health Integrity Score" in all_text
+    assert len(reader.pages) == 2
+    all_text = " ".join((page.extract_text() or "") for page in reader.pages)
+    assert "SFRA Diagnostic Report" in all_text
+    assert "COMPOSITE SCORE" in all_text or "Composite Score" in all_text
+    assert "Health Integrity Score" not in all_text
     assert expected_score in all_text
     assert "TX-765KV-MAIN-01" in all_text
 

@@ -21,7 +21,7 @@ A valid repository-shipped sample file in `data/` used for seeding and tests (e.
 Standardized frequency regions associated with specific internal transformer components:
 - **Low Frequency Band (LF, < 2 kHz)**: Governed primarily by main core magnetizing inductance and magnetic circuit geometry. Deviations indicate core displacement or core grounding anomalies.
 - **Medium Frequency Band (MF, 2 kHz – 100 kHz)**: Governed by winding inductance and inter-winding/ground capacitance. Deviations indicate axial/radial winding deformations or coil shifts.
-- **High Frequency Band (HF, > 100 kHz)**: Governed by winding terminal leads, tap changers, and measurement setup/grounding impedances. Deviations reflect loose leads or measurement artifacts. *(Note: `src/analyzer.py` currently emits the legacy `per_band` dict key `"High (Insulation)"`, asserted by existing `tests/test_report.py`; kept temporarily for backwards compatibility.)*
+- **High Frequency Band (HF, > 100 kHz)**: Governed by winding terminal leads, tap changers, and measurement setup/grounding impedances. Deviations reflect loose leads or measurement artifacts. *(Note: `src/analyzer.py` currently emits the legacy `per_band` dict key `"High (Insulation)"` for backwards compatibility; `src/report.py` renders canonical `High Frequency (HF)` labels.)*
 _Avoid_: frequency band, per-band (prefer Diagnostic Sub-band)
 
 ## Fault Classifications
@@ -55,7 +55,7 @@ The shift in frequency location of characteristic resonance peaks and anti-reson
 
 ### Composite Score
 The bounded 0–100 blended diagnostic score combining worst valid Sub-band Correlation Coefficient (60%) and ML confidence (40%), persisted as `composite_score`.
-_Avoid_: health score, health/composite score, Health Index *(Note: `src/report.py` currently renders `"Health Integrity Score"`, asserted by existing `tests/test_report.py`; kept temporarily for backwards compatibility.)*
+_Avoid_: health score, health/composite score, Health Index, Health Integrity Score
 
 ### Diagnostic Status vs. Severity Level
 - **Diagnostic Status** (ordered worst-to-best for multi-sweep ranking): `Critical` (3) > `Danger` (2) > `Warning` (1) > `Healthy` (0) > `Insufficient Data` (-1).
@@ -101,3 +101,7 @@ _Avoid_: Dataset, upload, row (when referring to a curve)
 ### Diagnostic Run
 An immutable record of one executed comparison between a test **Sweep** and a baseline **Sweep** (**Healthy Baseline** or **Canonical Reference Sweep**), capturing Diagnostic Sub-band metrics, fault classification, Composite Score, Diagnostic Status, Severity Level, Soft Warnings, timestamp, and recommended action.
 _Avoid_: Fleet record (when referring to a test result), history entry, scan log
+
+### SFRA Diagnostic Report
+A 2-page A4 PDF audit document generated on demand for a single **Diagnostic Run** (`/reports/<run_id>.pdf`), presenting asset and baseline provenance, spectral plots, **Diagnostic Sub-band** metrics, **Soft Warnings**, **Diagnostic Status**-keyed recommendations, standards thresholds, and field review sign-off.
+_Avoid_: FRA Diagnostic Analysis Report, health report, fleet report (when referring to a single-run PDF)

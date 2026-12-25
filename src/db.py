@@ -333,9 +333,22 @@ def align_diagnostic_run(run: DiagnosticRun) -> dict[str, Any]:
         "baseline_sweep_id": run.baseline_sweep_id,
         "asset_id": asset.asset_id,
         "transformer_id": asset.asset_id,
+        "substation": asset.substation,
+        "voltage_rating": asset.voltage_rating,
+        "power_rating": asset.power_rating,
         "winding_type": test_sweep.winding_type,
         "test_date": test_sweep.test_date or run.created_at.strftime("%Y-%m-%d %H:%M"),
+        "sweep_test_date": test_sweep.test_date,
         "source_filename": test_sweep.source_filename,
+        "baseline_source_filename": baseline_sweep.source_filename,
+        "baseline_is_system_default": bool(baseline_sweep.is_system_default),
+        "baseline_test_date": baseline_sweep.test_date,
+        "baseline_winding_type": baseline_sweep.winding_type,
+        "baseline_label": (
+            "Canonical Reference Sweep"
+            if baseline_sweep.is_system_default
+            else "Healthy Baseline"
+        ),
         "created_at": run.created_at,
         "status": run.status,
         "severity": run.severity,
@@ -350,6 +363,12 @@ def align_diagnostic_run(run: DiagnosticRun) -> dict[str, Any]:
         "frequencies": frequencies,
         "magnitude_healthy": baseline_magnitudes,
         "magnitude_uploaded": test_magnitudes,
+        "native_frequencies": [float(v) for v in test_sweep.frequencies],
+        "native_phases": list(test_sweep.phases) if test_sweep.phases is not None else None,
+        "baseline_native_frequencies": [float(v) for v in baseline_sweep.frequencies],
+        "baseline_native_phases": (
+            list(baseline_sweep.phases) if baseline_sweep.phases is not None else None
+        ),
         "native_point_count": native_count,
         "native_freq_min": native_freq_min,
         "native_freq_max": native_freq_max,
