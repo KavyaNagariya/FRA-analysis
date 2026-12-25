@@ -3,29 +3,133 @@
 {% block title %}FRA Intelligence | High-Voltage Transformer SFRA Diagnostics{% endblock %}
 
 {% block extra_head %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-    .warm-card {
-        background-color: var(--surface);
-        border: 1px solid var(--border-subtle);
-        box-shadow: var(--shadow-soft-card);
-        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.25s ease;
+    .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+        gap: 48px;
+        align-items: center;
+        padding: 36px 0 40px;
     }
-    .warm-card:hover {
-        border-color: var(--border-medium);
-        box-shadow: var(--shadow-soft-elevated);
+    .hero-title {
+        font-family: var(--font-serif);
+        font-size: clamp(34px, 4.3vw, 54px);
+        line-height: 1.06;
+        letter-spacing: -0.025em;
+        font-weight: 500;
+        color: var(--ink-primary);
+        margin: 12px 0 16px;
     }
-    .dropzone-anthropic {
+    .hero-diagram-body {
+        padding: 16px 20px 18px 14px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.85fr);
+        align-items: center;
+        gap: 12px;
+        background: var(--surface);
+    }
+    .hero-diagram-img {
+        width: 100%;
+        max-width: 520px;
+        height: auto;
+        margin: 0 auto;
+    }
+    .telemetry-band {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-top: 1px solid var(--border-subtle);
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .telemetry-cell {
+        padding: 22px 24px 20px 0;
+        border-right: 1px solid var(--border-subtle);
+        min-width: 0;
+    }
+    .telemetry-cell + .telemetry-cell { padding-left: 24px; }
+    .telemetry-cell:last-child { border-right: none; }
+    .mapping-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border-top: 1px solid var(--border-subtle);
+        background: var(--canvas-warm);
+    }
+    .mapping-cell {
+        padding: 18px 20px;
+        border-right: 1px solid var(--border-subtle);
+        min-width: 0;
+    }
+    .mapping-cell:last-child { border-right: none; }
+    .pillars-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border-top: 1px solid var(--border-subtle);
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .pillar-col {
+        padding: 24px 26px 22px 0;
+        border-right: 1px solid var(--border-subtle);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 14px;
+        min-width: 0;
+    }
+    .pillar-col + .pillar-col { padding-left: 26px; }
+    .pillar-col:last-child { border-right: none; }
+    .glide-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 30px;
+        padding: 0 11px;
+        border: none;
+        border-right: 1px solid var(--border-subtle);
+        background: transparent;
+        color: var(--ink-secondary);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.12s ease, color 0.12s ease;
+    }
+    .glide-btn:last-child { border-right: none; }
+    .glide-btn:hover { background: var(--surface-hover); color: var(--ink-primary); }
+    .glide-btn.active { background: var(--btn-primary-bg); color: var(--btn-primary-text); }
+    .quick-dropzone {
         border: 1.5px dashed var(--border-medium);
-        background-color: var(--canvas-warm);
-        transition: all 0.2s ease;
+        background: var(--canvas-warm);
+        border-radius: 4px;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
     }
-    .dropzone-anthropic:hover, .dropzone-anthropic.drag-over {
+    .quick-dropzone:hover, .quick-dropzone.drag-over {
         border-color: var(--terracotta);
-        background-color: var(--terracotta-tint);
+        background: var(--terracotta-tint);
     }
-    .diagram-container {
-        box-shadow: inset 0 0 0 1px var(--border-subtle);
+    @media (max-width: 1024px) {
+        .hero-grid { grid-template-columns: 1fr; gap: 28px; padding: 24px 0 32px; }
+        .mapping-strip, .pillars-grid { grid-template-columns: 1fr; }
+        .mapping-cell, .pillar-col {
+            border-right: none;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .mapping-cell { padding-left: 16px !important; padding-right: 16px !important; }
+        .mapping-cell:last-child, .pillar-col:last-child { border-bottom: none; }
+    }
+    @media (max-width: 720px) {
+        .telemetry-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .telemetry-cell {
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 16px 12px 14px 0;
+        }
+        .telemetry-cell + .telemetry-cell { padding-left: 0; }
+        .telemetry-cell:nth-child(2n) { border-right: none; padding-left: 16px; }
+        .telemetry-cell:nth-child(n+3) { border-bottom: none; }
+    }
+    @media (max-width: 560px) {
+        .hero-diagram-body { grid-template-columns: 1fr; padding: 14px; }
     }
 </style>
 {% endblock %}
@@ -33,700 +137,367 @@
 {% block content %}
 {% set active_page = 'landing' %}
 
-<div class="space-y-14">
+<div>
 
-    <!-- HERO SECTION: CALM EDITORIAL SCHOLARSHIP (DEBLOATED & CENTERED) -->
-    <section class="text-center pt-2 pb-2 max-w-4xl mx-auto space-y-4">
-        <!-- Sub-eyebrow pill -->
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface border border-border-subtle shadow-soft-xs text-xs font-mono text-ink-secondary">
-            <span class="w-1.5 h-1.5 rounded-full bg-terracotta"></span>
-            <span>IEEE Std C57.149 & IEC 60076-18 Research Platform</span>
+    <!-- 01. ASYMMETRIC HERO WITH HD LIGHT/DARK CUTAWAY PLATE -->
+    <section class="hero-grid">
+        <div>
+            <div class="kicker">01 / SFRA Diagnostics &middot; IEEE C57.149 &amp; IEC 60076-18</div>
+            <h1 class="hero-title">Transformer diagnostics, grounded in physics.</h1>
+            <p class="text-[15.5px] leading-relaxed text-ink-secondary max-w-[470px] mb-7">
+                Sweep frequency response analysis calibrated to physical winding geometry, core magnetization, and inter-turn capacitance. Compare test sweeps against Healthy Baselines with full sub-band auditability.
+            </p>
+            <div class="flex flex-wrap items-center gap-5">
+                <a href="/analysis" class="vb-btn vb-btn-primary">Open Workbench <span aria-hidden="true">&rarr;</span></a>
+                <a href="/history" class="vb-link-underline">Diagnostic Runs</a>
+                <a href="#anatomy" class="vb-link-underline">Interactive Apparatus</a>
+            </div>
         </div>
 
-        <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-ink-primary leading-[1.12]">
-            Understand transformer health through the physics of resonance.
-        </h1>
-
-        <p class="text-base sm:text-lg text-ink-secondary max-w-2xl mx-auto leading-relaxed font-sans">
-            Sweep Frequency Response Analysis (SFRA) for high-voltage grid apparatus. Combining deterministic distributed RLC network models with mathematical cross-correlation to detect mechanical winding shifts before catastrophic outage occurs.
-        </p>
-
-        <!-- Primary Navigation Actions -->
-        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <a href="/analysis" class="inline-flex items-center gap-2 px-5 py-2.5 btn-primary text-sm font-medium rounded-lg shadow-soft-sm transition">
-                <i data-lucide="cpu" class="w-4 h-4 text-terracotta"></i>
-                <span>Open Diagnostic Workbench</span>
-            </a>
-            <a href="/history" class="inline-flex items-center gap-2 px-5 py-2.5 bg-surface text-ink-primary border border-border-medium text-sm font-medium rounded-lg hover:bg-canvas-subtle shadow-soft-xs transition">
-                <i data-lucide="database" class="w-4 h-4 text-ink-muted"></i>
-                <span>Explore Fleet Registry</span>
-            </a>
-            <a href="/about" class="inline-flex items-center gap-2 px-4 py-2.5 text-ink-secondary hover:text-ink-primary text-sm font-medium rounded-lg hover:bg-canvas-subtle/80 transition">
-                <i data-lucide="book-open" class="w-4 h-4 text-ink-muted"></i>
-                <span>Standards & Physics Guide</span>
-            </a>
-        </div>
-    </section>
-
-    <!-- FLEET TELEMETRY METRIC STRIP (ALL 5 DIAGNOSTIC STATUSES + AVERAGES) -->
-    <section class="max-w-6xl mx-auto space-y-3">
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div class="warm-card p-4 rounded-xl">
-                <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                    <span>Total Runs</span>
-                    <i data-lucide="cpu" class="w-3.5 h-3.5 text-ink-muted"></i>
-                </div>
-                <div class="mt-2 text-2xl font-bold font-mono text-ink-primary font-mono-num">{{ stats.total }}</div>
-                <div class="mt-1 text-xs text-ink-muted">Diagnostic Runs</div>
+        <div class="vb-surface overflow-hidden min-w-0">
+            <div class="px-4 py-2.5 border-b border-border-subtle bg-surface-inset flex items-center justify-between gap-3 flex-wrap font-mono text-[10.5px] tracking-wider text-ink-muted">
+                <span>APPARATUS CUTAWAY &middot; SFRA MAPPING</span>
+                <span>IEEE C57.149</span>
             </div>
-            <div class="warm-card p-4 rounded-xl">
-                <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                    <span>Healthy</span>
-                    <span class="w-2 h-2 rounded-full bg-sage"></span>
+            <div class="hero-diagram-body">
+                <img src="/static/images/transformer-cutaway-light.png" alt="Power transformer cutaway illustrating bushings, laminated core, disc windings, and tank ground signal paths" class="hero-diagram-img hero-img-light">
+                <img src="/static/images/transformer-cutaway-dark.png" alt="Power transformer cutaway illustrating bushings, laminated core, disc windings, and tank ground signal paths" class="hero-diagram-img hero-img-dark">
+                <div class="flex flex-col gap-3.5 py-1">
+                    <div class="border-l-2 border-terracotta pl-2.5">
+                        <div class="font-mono text-[10.5px] font-semibold tracking-wider text-ink-primary uppercase">HF &middot; &gt; 100 kHz</div>
+                        <div class="text-[11.5px] text-ink-secondary leading-snug mt-0.5">Bushings &amp; terminal leads</div>
+                    </div>
+                    <div class="border-l-2 border-terracotta pl-2.5">
+                        <div class="font-mono text-[10.5px] font-semibold tracking-wider text-ink-primary uppercase">LF &middot; &lt; 2 kHz</div>
+                        <div class="text-[11.5px] text-ink-secondary leading-snug mt-0.5">Laminated core yoke</div>
+                    </div>
+                    <div class="border-l-2 border-terracotta pl-2.5">
+                        <div class="font-mono text-[10.5px] font-semibold tracking-wider text-ink-primary uppercase">MF &middot; 2–100 kHz</div>
+                        <div class="text-[11.5px] text-ink-secondary leading-snug mt-0.5">Disc winding coils</div>
+                    </div>
+                    <div class="border-l-2 border-terracotta pl-2.5">
+                        <div class="font-mono text-[10.5px] font-semibold tracking-wider text-ink-primary uppercase">Ground &middot; Ref</div>
+                        <div class="text-[11.5px] text-ink-secondary leading-snug mt-0.5">Core leg &amp; tank clamps</div>
+                    </div>
                 </div>
-                <div class="mt-2 text-2xl font-bold font-mono text-sage font-mono-num">{{ stats.healthy }}</div>
-                <div class="mt-1 text-xs text-ink-muted">CCF &ge; 0.98</div>
             </div>
-            <div class="warm-card p-4 rounded-xl">
-                <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                    <span>Warning</span>
-                    <span class="w-2 h-2 rounded-full bg-ochre"></span>
-                </div>
-                <div class="mt-2 text-2xl font-bold font-mono text-ochre font-mono-num">{{ stats.warning }}</div>
-                <div class="mt-1 text-xs text-ink-muted">0.90 &le; CCF &lt; 0.98</div>
-            </div>
-            <div class="warm-card p-4 rounded-xl">
-                <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                    <span>Danger</span>
-                    <span class="w-2 h-2 rounded-full bg-terracotta"></span>
-                </div>
-                <div class="mt-2 text-2xl font-bold font-mono text-terracotta font-mono-num">{{ stats.danger }}</div>
-                <div class="mt-1 text-xs text-ink-muted">0.80 &le; CCF &lt; 0.90</div>
-            </div>
-            <div class="warm-card p-4 rounded-xl">
-                <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                    <span>Critical</span>
-                    <span class="w-2 h-2 rounded-full bg-crimson"></span>
-                </div>
-                <div class="mt-2 text-2xl font-bold font-mono text-crimson font-mono-num">{{ stats.critical }}</div>
-                <div class="mt-1 text-xs text-ink-muted">CCF &lt; 0.80</div>
-            </div>
-            <div class="warm-card p-4 rounded-xl">
-                <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted flex items-center justify-between">
-                    <span>Insufficient</span>
-                    <span class="w-2 h-2 rounded-full bg-ink-muted"></span>
-                </div>
-                <div class="mt-2 text-2xl font-bold font-mono text-ink-secondary font-mono-num">{{ stats.insufficient_data }}</div>
-                <div class="mt-1 text-xs text-ink-muted">Insufficient Data</div>
-            </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="warm-card px-4 py-3 rounded-xl flex items-center justify-between">
-                <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-ink-muted">
-                    <i data-lucide="activity" class="w-3.5 h-3.5 text-terracotta"></i>
-                    <span>Mean Global Correlation</span>
-                </div>
-                <div class="text-lg font-bold font-mono text-ink-primary font-mono-num">{{ '%.4f'|format(stats.mean_corr) if stats.mean_corr is not none else '—' }}</div>
-            </div>
-            <div class="warm-card px-4 py-3 rounded-xl flex items-center justify-between">
-                <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-ink-muted">
-                    <i data-lucide="gauge" class="w-3.5 h-3.5 text-ink-muted"></i>
-                    <span>Mean Composite Score</span>
-                </div>
-                <div class="text-lg font-bold font-mono text-ink-primary font-mono-num">{% if stats.mean_composite_score is not none %}{{ '%.1f'|format(stats.mean_composite_score) }}/100{% else %}—{% endif %}</div>
+            <div class="px-4 py-2.5 border-t border-border-subtle flex items-center justify-between gap-3 flex-wrap font-mono text-[11px] text-ink-muted">
+                <span>3-band physical-to-frequency response model</span>
+                <a href="#anatomy" class="text-terracotta hover:underline">Explore Interactive Model &darr;</a>
             </div>
         </div>
     </section>
 
-    <!-- SIGNATURE ANATOMY DIAGRAM SHOWCASE: SFRA DIAGNOSTIC COMPARATOR -->
-    <section class="max-w-6xl mx-auto">
-        <div class="border border-border-subtle rounded-2xl bg-surface p-6 sm:p-8 shadow-soft-card">
-            
-            <!-- Showcase Top Control Bar -->
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between pb-6 mb-6 border-b border-border-subtle gap-4">
-                <div>
-                    <div class="flex items-center gap-2 mb-1.5">
-                        <span class="px-2.5 py-0.5 rounded-full bg-terracotta-tint text-terracotta border border-border-subtle text-[11px] font-mono font-medium tracking-wide uppercase">
-                            Apparatus Anatomy · IEEE C57.149 Spec
-                        </span>
-                        <span class="text-xs font-mono text-ink-muted hidden sm:inline">
-                            Interactive Physical Model
-                        </span>
-                    </div>
-                    <h2 class="font-serif text-2xl sm:text-3xl font-medium text-ink-primary tracking-tight">
-                        The SFRA Diagnostic Comparator
-                    </h2>
-                    <p class="text-xs sm:text-sm text-ink-secondary mt-1 max-w-2xl">
-                        A cutaway transformer core and disc winding specimen excited by sweep frequency generator. A tuned resonance carriage glides across calibrated guide rails to evaluate sub-band mechanical deviations against deterministic standards.
-                    </p>
-                </div>
-
-                <!-- Interactive Sub-band Glide Controls & Inspector Link -->
-                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                    <div class="inline-flex items-center rounded-lg border border-border-subtle bg-canvas-warm p-1 gap-1 text-xs font-mono">
-                        <button type="button" onclick="glideToSubband(0)" class="px-2.5 py-1 rounded hover:bg-surface text-ink-secondary hover:text-ink-primary transition flex items-center gap-1.5 whitespace-nowrap" title="Jump to Low Band: Core & Magnetization">
-                            <span class="w-1.5 h-1.5 rounded-full bg-ochre"></span>
-                            <span>Low (Core)</span>
-                        </button>
-                        <button type="button" onclick="glideToSubband(1)" class="px-2.5 py-1 rounded hover:bg-surface text-ink-secondary hover:text-ink-primary transition flex items-center gap-1.5 whitespace-nowrap" title="Jump to Mid Band: Winding Structure">
-                            <span class="w-1.5 h-1.5 rounded-full bg-crimson"></span>
-                            <span>Mid (Winding)</span>
-                        </button>
-                        <button type="button" onclick="glideToSubband(2)" class="px-2.5 py-1 rounded hover:bg-surface text-ink-secondary hover:text-ink-primary transition flex items-center gap-1.5 whitespace-nowrap" title="Jump to High Band: Leads & Bushings">
-                            <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
-                            <span>High (Leads)</span>
-                        </button>
-                        <button type="button" onclick="toggleDiagramTour()" class="px-2 py-1 rounded hover:bg-surface text-ink-muted hover:text-ink-primary transition" title="Toggle Auto Sweep Tour">
-                            <i data-lucide="play" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-
-                    <a href="/diagram" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-medium rounded-lg border border-border-subtle bg-surface text-ink-secondary hover:text-ink-primary hover:border-border-medium hover:bg-canvas-subtle transition shadow-soft-xs whitespace-nowrap">
-                        <span>Full Apparatus View</span>
-                        <i data-lucide="external-link" class="w-3 h-3 text-ink-muted"></i>
-                    </a>
+    <!-- HAIRLINE TELEMETRY BAND -->
+    <section aria-label="Fleet telemetry summary">
+        <div class="telemetry-band">
+            <div class="telemetry-cell">
+                <div class="font-mono text-[32px] font-medium tracking-tight leading-none text-ink-primary font-mono-num">{{ stats.total }}</div>
+                <div class="mt-2 font-mono text-[10.5px] tracking-widest uppercase text-ink-muted">Diagnostic Runs</div>
+            </div>
+            <div class="telemetry-cell">
+                <div class="font-mono text-[32px] font-medium tracking-tight leading-none text-ink-primary font-mono-num">{{ stats.healthy }}</div>
+                <div class="mt-2 inline-flex items-center gap-2 font-mono text-[10.5px] tracking-widest uppercase text-ink-muted">
+                    <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>Healthy
                 </div>
             </div>
-
-            <!-- The Anatomy Diagram Embedded Frame -->
-            <div id="anatomyDiagramWrapper" class="relative w-full rounded-xl overflow-hidden bg-surface border border-border-subtle flex items-center justify-center transition-all duration-300 shadow-soft-xs">
-                <iframe id="anatomyDiagramFrame" 
-                        src="/diagram?embed=true" 
-                        title="Interactive SFRA Diagnostic Comparator Anatomy Diagram" 
-                        class="w-full border-0 select-none transition-all duration-300 min-h-[500px]"
-                        style="height: 620px;"
-                        loading="eager">
-                </iframe>
-            </div>
-
-            <!-- Physical-to-Circuit Mapping Explainer Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6 pt-6 border-t border-border-subtle">
-                <div class="p-4 rounded-xl bg-canvas-warm border border-border-subtle flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-border-subtle/60 text-xs font-mono">
-                            <span class="font-semibold text-ink-primary whitespace-nowrap">Sub-Band I (&lt;2 kHz)</span>
-                            <span class="px-2 py-0.5 rounded bg-ochre/10 text-ochre text-[11px] font-medium tracking-wide whitespace-nowrap">Core &amp; Flux</span>
-                        </div>
-                        <p class="text-xs text-ink-secondary leading-relaxed">
-                            Evaluates magnetic core laminations, ground straps, and core magnetizing inductance (<span class="font-mono text-ink-primary font-medium"><i>L</i><sub>m</sub></span>). Physical core shifts or residual DC magnetization produce low-frequency anti-resonance drifts.
-                        </p>
-                    </div>
-                </div>
-                <div class="p-4 rounded-xl bg-canvas-warm border border-border-subtle flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-border-subtle/60 text-xs font-mono">
-                            <span class="font-semibold text-ink-primary whitespace-nowrap">Sub-Band II (2–100 kHz)</span>
-                            <span class="px-2 py-0.5 rounded bg-crimson/10 text-crimson text-[11px] font-medium tracking-wide whitespace-nowrap">Winding Mechanics</span>
-                        </div>
-                        <p class="text-xs text-ink-secondary leading-relaxed">
-                            Direct distributed RLC network: series inductance (<span class="font-mono text-ink-primary font-medium"><i>L</i><sub>s</sub></span>), turn-to-turn capacitance (<span class="font-mono text-ink-primary font-medium"><i>C</i><sub>s</sub></span>), and shunt ground capacitance (<span class="font-mono text-ink-primary font-medium"><i>C</i><sub>g</sub></span>). Radial buckling and axial compression alter geometric spacing, shifting notch resonances.
-                        </p>
-                    </div>
-                </div>
-                <div class="p-4 rounded-xl bg-canvas-warm border border-border-subtle flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-border-subtle/60 text-xs font-mono">
-                            <span class="font-semibold text-ink-primary whitespace-nowrap">Sub-Band III (&gt;100 kHz)</span>
-                            <span class="px-2 py-0.5 rounded bg-sage/10 text-sage text-[11px] font-medium tracking-wide whitespace-nowrap">Leads &amp; Bushings</span>
-                        </div>
-                        <p class="text-xs text-ink-secondary leading-relaxed">
-                            Dominated by internal lead inductances (<span class="font-mono text-ink-primary font-medium"><i>L</i><sub>lead</sub></span>) and bushing capacitive grading (<span class="font-mono text-ink-primary font-medium"><i>C</i><sub>1</sub>, <i>C</i><sub>2</sub></span>). Highly sensitive to turret connection looseness, tap changer lead orientation, and test lead earthing.
-                        </p>
-                    </div>
+            <div class="telemetry-cell">
+                <div class="font-mono text-[32px] font-medium tracking-tight leading-none text-ink-primary font-mono-num">{{ stats.critical }}</div>
+                <div class="mt-2 inline-flex items-center gap-2 font-mono text-[10.5px] tracking-widest uppercase text-ink-muted">
+                    <span class="w-1.5 h-1.5 rounded-full bg-crimson"></span>Critical
                 </div>
             </div>
-
+            <div class="telemetry-cell">
+                <div class="font-mono text-[32px] font-medium tracking-tight leading-none text-ink-primary font-mono-num">{{ '%.1f'|format(stats.mean_composite_score) if stats.mean_composite_score is not none else '—' }}</div>
+                <div class="mt-2 font-mono text-[10.5px] tracking-widest uppercase text-ink-muted">Mean Composite Score</div>
+            </div>
+        </div>
+        <div class="py-2.5 border-b border-border-subtle flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 font-mono text-[11px] text-ink-muted">
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+                <span><span class="inline-block w-1.5 h-1.5 rounded-full bg-ochre mr-1.5 align-middle"></span>Warning: <strong class="text-ink-primary font-mono-num">{{ stats.warning }}</strong></span>
+                <span><span class="inline-block w-1.5 h-1.5 rounded-full bg-terracotta mr-1.5 align-middle"></span>Danger: <strong class="text-ink-primary font-mono-num">{{ stats.danger }}</strong></span>
+                <span><span class="inline-block w-1.5 h-1.5 rounded-full bg-ink-muted mr-1.5 align-middle"></span>Insufficient Data: <strong class="text-ink-primary font-mono-num">{{ stats.insufficient_data }}</strong></span>
+            </div>
+            <span>Mean Global Correlation: <strong class="text-ink-primary font-mono-num">{{ '%.4f'|format(stats.mean_corr) if stats.mean_corr is not none else '—' }}</strong></span>
         </div>
     </section>
 
-    <!-- DUAL BAY INTERACTIVE WORKBENCH PREVIEW & QUICK INGESTION -->
-    <section class="max-w-6xl mx-auto">
-        <div class="border border-border-subtle rounded-2xl bg-surface p-6 sm:p-8 shadow-soft-card">
-            <div class="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-6 border-b border-border-subtle gap-4">
-                <div>
-                    <h2 class="font-serif text-2xl font-medium text-ink-primary">
-                        Live Frequency Response Telemetry
-                    </h2>
-                    <p class="text-xs sm:text-sm text-ink-secondary mt-1">
-                        Select a transformer record or drag in a field CSV to immediately inspect logarithmic Bode transfer functions across IEEE sub-bands.
-                    </p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="text-xs font-mono text-ink-muted bg-canvas-subtle px-2.5 py-1 rounded-md border border-border-subtle">
-                        {% if preview_run %}
-                        Native Sweep: {{ format_freq(preview_run.native_freq_min) }} – {{ format_freq(preview_run.native_freq_max) }} ({{ preview_run.native_point_count }} pts)
-                        {% else %}
-                        Common Grid: 20 Hz – 1 MHz
-                        {% endif %}
-                    </span>
-                    <a href="/analysis" class="text-xs font-medium text-terracotta hover:text-terracotta-dark flex items-center gap-1">
-                        <span>Full Screen Workbench</span>
-                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                    </a>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                <!-- Left Column: Ingestion & Asset Selector (5 cols) -->
-                <div class="lg:col-span-5 space-y-6">
-                    <!-- File Ingest Dropzone -->
-                    <div>
-                        <div class="text-xs font-mono font-medium text-ink-muted uppercase tracking-wider mb-2">
-                            Ingest Raw SFRA Sweep (.CSV)
-                        </div>
-                        <form action="/analyze" method="POST" enctype="multipart/form-data" class="space-y-3">
-                            <label for="landingDropzone" class="dropzone-anthropic block p-6 rounded-xl cursor-pointer text-center group">
-                                <input type="file" name="file" id="landingDropzone" required class="hidden"
-                                       onchange="document.getElementById('landingFileText').textContent = this.files[0]?.name || 'File Selected'; document.getElementById('landingUploadBtn').disabled = false;">
-                                <div class="w-10 h-10 rounded-full bg-terracotta-tint text-terracotta flex items-center justify-center mx-auto mb-2 group-hover:scale-105 transition">
-                                    <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-                                </div>
-                                <div id="landingFileText" class="text-sm font-medium text-ink-primary">
-                                    Drop frequency response CSV here
-                                </div>
-                                <div class="text-xs text-ink-muted mt-1">
-                                    Compatible with Omicron, Doble, and custom 2-column CSV sweeps
-                                </div>
-                            </label>
-                            <button type="submit" id="landingUploadBtn" disabled class="w-full py-2 btn-primary text-xs font-medium rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition shadow-soft-xs">
-                                Run IEEE C57.149 Analysis
-                            </button>
-                        </form>
-                    </div>
-
-                    <!-- DB-Backed Transformer Asset Cards -->
-                    <div>
-                        <div class="text-xs font-mono font-medium text-ink-muted uppercase tracking-wider mb-2.5">
-                            Or Load Registered Transformer Assets
-                        </div>
-                        <div class="space-y-2">
-                            {% for asset in fleet_assets %}
-                            {% set a_style = status_style(asset.status) %}
-                            {% set target_id = asset.latest_run_id if asset.latest_run_id is not none else asset.asset_id %}
-                            <a href="/inspect/{{ target_id }}" class="flex items-center justify-between p-3 rounded-lg border border-border-subtle bg-canvas-warm {{ a_style.card_hover }} transition group">
-                                <div>
-                                    <div class="font-mono text-xs font-semibold text-ink-primary flex items-center gap-1.5">
-                                        <span class="w-2 h-2 rounded-full {{ a_style.dot }}"></span>
-                                        <span>{{ asset.asset_id }}</span>
-                                    </div>
-                                    <div class="text-[11px] text-ink-muted mt-0.5">
-                                        {% if asset.status %}
-                                            {{ asset.status }}: {{ asset.fault_type }}
-                                        {% else %}
-                                            No diagnostic runs yet
-                                        {% endif %}
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    {% if asset.corr is not none %}
-                                    <span class="text-xs font-mono font-bold font-mono-num {{ ccf_text_class(asset.corr, asset.status) }}">r {{ '%.4f'|format(asset.corr) }}</span>
-                                    {% else %}
-                                    <span class="text-xs font-mono text-ink-muted">—</span>
-                                    {% endif %}
-                                    <div class="text-[10px] text-ink-muted">Inspect &rarr;</div>
-                                </div>
-                            </a>
-                            {% else %}
-                            <div class="p-4 rounded-lg border border-border-subtle bg-canvas-warm text-xs text-ink-muted text-center">
-                                No transformer assets registered yet.
-                            </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Right Column: Interactive Bode Plot Visualization (7 cols) -->
-                <div class="lg:col-span-7 bg-canvas-warm rounded-xl border border-border-subtle p-5">
-                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-border-subtle">
-                        <div class="flex items-center gap-2">
-                            <i data-lucide="line-chart" class="w-4 h-4 text-terracotta"></i>
-                            <span class="font-mono text-xs font-semibold text-ink-primary">
-                                {% if preview_run %}
-                                BODE TRANSFER FUNCTION — {{ preview_run.asset_id }} (#{{ preview_run.run_id }})
-                                {% else %}
-                                BODE TRANSFER FUNCTION PREVIEW
-                                {% endif %}
-                            </span>
-                        </div>
-                        <div class="flex items-center gap-3 text-xs font-mono">
-                            <span class="inline-flex items-center gap-1.5 text-sage font-medium">
-                                <span class="w-2.5 h-0.5 bg-sage inline-block"></span> Baseline
-                            </span>
-                            <span class="inline-flex items-center gap-1.5 text-terracotta font-medium">
-                                <span class="w-2.5 h-0.5 bg-terracotta inline-block"></span> Field Sweep
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Chart Container -->
-                    <div class="relative h-64 sm:h-72 w-full">
-                        {% if preview_run %}
-                        <canvas id="landingBodeChart"></canvas>
-                        {% else %}
-                        <div class="h-full flex items-center justify-center text-xs font-mono text-ink-muted border border-dashed border-border-medium rounded-lg">
-                            No persisted diagnostic runs available for preview.
-                        </div>
-                        {% endif %}
-                    </div>
-
-                    <!-- Sub-band Indicators -->
-                    <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-border-subtle text-center text-xs font-mono">
-                        <div class="p-2 rounded bg-surface border border-border-subtle">
-                            <div class="text-ink-muted text-[10px] uppercase">Low Band (&lt;2 kHz)</div>
-                            <div class="font-medium text-ink-primary mt-0.5">Core & Magnetization</div>
-                        </div>
-                        <div class="p-2 rounded bg-surface border border-border-subtle">
-                            <div class="text-ink-muted text-[10px] uppercase">Mid Band (2k–100 kHz)</div>
-                            <div class="font-medium text-ink-primary mt-0.5">Winding Structure</div>
-                        </div>
-                        <div class="p-2 rounded bg-surface border border-border-subtle">
-                            <div class="text-ink-muted text-[10px] uppercase">High Band (&gt;100 kHz)</div>
-                            <div class="font-medium text-ink-primary mt-0.5">Leads & Bushings</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- SCIENTIFIC PILLARS: ANTHROPIC RESEARCH EDITORIAL -->
-    <section class="max-w-6xl mx-auto space-y-8">
-        <div class="text-center max-w-2xl mx-auto">
-            <h2 class="font-serif text-3xl font-medium text-ink-primary">
-                Rigorous foundations in apparatus physics.
+    <!-- 02. LIVE INTERACTIVE SFRA DIAGNOSTIC COMPARATOR -->
+    <section id="anatomy" class="pt-14 scroll-mt-20">
+        <div class="mb-5">
+            <div class="kicker">02 / Apparatus Anatomy &middot; Interactive Physical Model</div>
+            <h2 class="font-serif text-[26px] sm:text-[32px] font-medium tracking-tight text-ink-primary mt-1.5">
+                The SFRA Diagnostic Comparator
             </h2>
-            <p class="text-sm text-ink-secondary mt-2 leading-relaxed">
-                Rather than treating diagnostics as a black-box machine learning classifier, FRA Intelligence grounds every finding in observable circuit parameters, resonance shifts, and international standards.
+            <p class="text-sm text-ink-secondary leading-relaxed max-w-2xl mt-1">
+                A cutaway transformer core and disc winding specimen excited by a sweep frequency generator. Glide the tuned carriage across calibrated sub-bands to inspect how physical geometry drives resonance shifts.
             </p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <!-- Pillar 1 -->
-            <div class="warm-card p-6 rounded-2xl space-y-3">
-                <div class="w-9 h-9 rounded-lg bg-canvas-subtle border border-border-subtle flex items-center justify-center text-terracotta">
-                    <i data-lucide="layers" class="w-4 h-4"></i>
+        <div class="vb-surface overflow-hidden">
+            <div class="px-4 py-3 border-b border-border-subtle bg-surface-inset flex flex-wrap items-center justify-between gap-3">
+                <div class="inline-flex items-center flex-wrap border border-border-subtle rounded bg-surface overflow-hidden" role="group" aria-label="Sub-band carriage controls">
+                    <button type="button" class="glide-btn" data-stop="0" onclick="glideToSubband(0, this)"><span class="w-1.5 h-1.5 rounded-full bg-ochre"></span>Low &middot; Core</button>
+                    <button type="button" class="glide-btn" data-stop="1" onclick="glideToSubband(1, this)"><span class="w-1.5 h-1.5 rounded-full bg-crimson"></span>Mid &middot; Winding</button>
+                    <button type="button" class="glide-btn" data-stop="2" onclick="glideToSubband(2, this)"><span class="w-1.5 h-1.5 rounded-full bg-sage"></span>High &middot; Leads</button>
+                    <button type="button" class="glide-btn" id="tourToggleBtn" onclick="toggleDiagramTour()">&#9654; Auto Sweep</button>
                 </div>
-                <h3 class="font-serif text-xl font-medium text-ink-primary">Distributed RLC Ladder</h3>
-                <p class="text-xs text-ink-secondary leading-relaxed font-sans">
-                    Every transformer winding acts as a distributed passive ladder of series inductance (<span class="font-mono font-medium"><i>L</i><sub>s</sub></span>), mutual coupling (<span class="font-mono font-medium"><i>M</i></span>), and disk capacitances (<span class="font-mono font-medium"><i>C</i><sub>s</sub>, <i>C</i><sub>g</sub></span>). Mechanical shifts change geometry, which directly alters resonant frequencies.
-                </p>
-                <div class="pt-2 text-xs font-mono text-terracotta">
-                    <a href="/about#rlc-model" class="hover:underline flex items-center gap-1">
-                        <span>Read circuit derivation</span>
-                        <i data-lucide="chevron-right" class="w-3 h-3"></i>
-                    </a>
-                </div>
+                <a href="/diagram?theme=light" id="fullDiagramLink" target="_blank" rel="noopener" class="vb-btn vb-btn-sm font-mono">
+                    Full Apparatus View &#8599;
+                </a>
             </div>
 
-            <!-- Pillar 2 -->
-            <div class="warm-card p-6 rounded-2xl space-y-3">
-                <div class="w-9 h-9 rounded-lg bg-canvas-subtle border border-border-subtle flex items-center justify-center text-sage">
-                    <i data-lucide="shield-check" class="w-4 h-4"></i>
-                </div>
-                <h3 class="font-serif text-xl font-medium text-ink-primary">IEEE Sub-Band Standards</h3>
-                <p class="text-xs text-ink-secondary leading-relaxed font-sans">
-                    Strict adherence to IEEE Std C57.149-2012 and IEC 60076-18 sub-band criteria isolates core displacement (&lt;2 kHz) from winding axial/radial distortion (2 kHz – 100 kHz) and lead looseness (&gt;100 kHz).
-                </p>
-                <div class="pt-2 text-xs font-mono text-sage">
-                    <a href="/about#subbands" class="hover:underline flex items-center gap-1">
-                        <span>Inspect sub-band thresholds</span>
-                        <i data-lucide="chevron-right" class="w-3 h-3"></i>
-                    </a>
-                </div>
+            <div class="w-full bg-surface overflow-hidden">
+                <iframe
+                    id="anatomyDiagramFrame"
+                    src="/diagram?embed=true"
+                    title="Interactive SFRA Diagnostic Comparator Anatomy Diagram"
+                    class="block w-full border-0"
+                    style="min-height: 460px; height: 580px;"
+                    loading="eager">
+                </iframe>
             </div>
 
-            <!-- Pillar 3 -->
-            <div class="warm-card p-6 rounded-2xl space-y-3">
-                <div class="w-9 h-9 rounded-lg bg-canvas-subtle border border-border-subtle flex items-center justify-center text-ochre">
-                    <i data-lucide="file-check-2" class="w-4 h-4"></i>
+            <div class="mapping-strip">
+                <div class="mapping-cell">
+                    <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                        <span class="font-mono text-xs font-semibold text-ink-primary">LF &middot; &lt; 2 kHz</span>
+                        <span class="px-2 py-0.5 rounded-sm text-[10px] font-mono font-semibold bg-ochre-tint text-ochre border border-ochre-border uppercase">Core &amp; Flux</span>
+                    </div>
+                    <p class="text-[12.5px] leading-relaxed text-ink-secondary">
+                        Evaluates laminated core geometry, grounding straps, and magnetizing inductance (<span class="font-mono"><i>L</i><sub>m</sub></span>). Core shifts produce low-frequency anti-resonance drifts.
+                    </p>
                 </div>
-                <h3 class="font-serif text-xl font-medium text-ink-primary">Defensible Audit Trail</h3>
-                <p class="text-xs text-ink-secondary leading-relaxed font-sans">
-                    Decisions to de-tank or mobilize cranes require defensible documentation. Every analysis generates a downloadable, certified PDF audit report complete with mathematical cross-correlation scores (<span class="font-mono font-medium"><i>R</i><sup>2</sup>, &rho;</span>).
-                </p>
-                <div class="pt-2 text-xs font-mono text-ochre">
-                    <a href="/history" class="hover:underline flex items-center gap-1">
-                        <span>Browse audit records</span>
-                        <i data-lucide="chevron-right" class="w-3 h-3"></i>
-                    </a>
+                <div class="mapping-cell">
+                    <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                        <span class="font-mono text-xs font-semibold text-ink-primary">MF &middot; 2–100 kHz</span>
+                        <span class="px-2 py-0.5 rounded-sm text-[10px] font-mono font-semibold bg-crimson-tint text-crimson border border-crimson-border uppercase">Winding Mechanics</span>
+                    </div>
+                    <p class="text-[12.5px] leading-relaxed text-ink-secondary">
+                        Direct distributed RLC ladder (<span class="font-mono"><i>L</i><sub>s</sub>, <i>C</i><sub>s</sub>, <i>C</i><sub>g</sub></span>). Radial buckling and axial compression alter coil spacing, shifting notch resonances.
+                    </p>
+                </div>
+                <div class="mapping-cell">
+                    <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                        <span class="font-mono text-xs font-semibold text-ink-primary">HF &middot; &gt; 100 kHz</span>
+                        <span class="px-2 py-0.5 rounded-sm text-[10px] font-mono font-semibold bg-sage-tint text-sage border border-sage-border uppercase">Leads &amp; Bushings</span>
+                    </div>
+                    <p class="text-[12.5px] leading-relaxed text-ink-secondary">
+                        Dominated by internal lead inductances (<span class="font-mono"><i>L</i><sub>lead</sub></span>) and bushing capacitances (<span class="font-mono"><i>C</i><sub>1</sub>, <i>C</i><sub>2</sub></span>). Sensitive to loose terminations and tap leads.
+                    </p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- RECENT FLEET SURVEILLANCE REGISTRY -->
-    <section class="max-w-6xl mx-auto space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border-subtle">
+    <!-- 03. METHODOLOGY FOUNDATIONS -->
+    <section class="pt-14">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
             <div>
-                <h2 class="font-serif text-2xl font-medium text-ink-primary">Substation Fleet Surveillance</h2>
-                <p class="text-xs text-ink-secondary">Recent high-voltage transformers analyzed across utility switchyards.</p>
+                <div class="kicker">03 / Methodology</div>
+                <h2 class="font-serif text-[26px] sm:text-[32px] font-medium tracking-tight text-ink-primary mt-1.5">
+                    Rigorous foundations in apparatus physics
+                </h2>
+                <p class="text-sm text-ink-secondary leading-relaxed max-w-2xl mt-1">
+                    Every diagnostic finding pairs observable circuit parameters and IEEE sub-band correlation with an auditable record before de-tanking decisions are made.
+                </p>
             </div>
-            <a href="/history" class="text-xs font-mono text-terracotta hover:underline flex items-center gap-1">
-                <span>View complete history registry &rarr;</span>
-            </a>
+            <a href="/about" class="vb-link-underline">Full Technical Specification &rarr;</a>
         </div>
 
-        <div class="border border-border-subtle rounded-xl bg-surface overflow-hidden shadow-soft-xs">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs font-sans">
-                    <thead class="bg-canvas-subtle border-b border-border-subtle font-mono text-[11px] text-ink-muted uppercase">
-                        <tr>
-                            <th class="py-3 px-4">Asset ID</th>
-                            <th class="py-3 px-4">Substation</th>
-                            <th class="py-3 px-4">Voltage Rating</th>
-                            <th class="py-3 px-4">Global Correlation</th>
-                            <th class="py-3 px-4">Diagnosed Condition</th>
-                            <th class="py-3 px-4 text-center">Status</th>
-                            <th class="py-3 px-4 text-right">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border-subtle">
-                        {% for record in records[:5] %}
-                        {% set row_style = status_style(record.status) %}
-                        <tr class="hover:bg-canvas-subtle/50 transition">
-                            <td class="py-3 px-4 font-mono font-semibold text-ink-primary">
-                                {{ record.asset_id }}
-                                <span class="text-[10px] font-normal text-ink-muted ml-1">#{{ record.run_id }}</span>
-                            </td>
-                            <td class="py-3 px-4 text-ink-secondary">
-                                {{ record.substation or '—' }}
-                            </td>
-                            <td class="py-3 px-4 text-ink-muted font-mono font-mono-num">
-                                {{ record.voltage_rating or '—' }}
-                            </td>
-                            <td class="py-3 px-4 font-mono font-medium font-mono-num {{ ccf_text_class(record.corr, record.status) }}">
-                                {{ '%.4f'|format(record.corr) }}
-                            </td>
-                            <td class="py-3 px-4 text-ink-secondary">
-                                {{ record.fault_type }}
-                            </td>
-                            <td class="py-3 px-4 text-center">
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border {{ row_style.badge }}">
-                                    <span class="w-1.5 h-1.5 rounded-full {{ row_style.dot }}"></span>
-                                    {{ record.status }}
-                                </span>
-                            </td>
-                            <td class="py-3 px-4 text-right">
-                                <a href="/inspect/{{ record.run_id }}" class="inline-flex items-center gap-1 text-xs font-mono font-medium text-terracotta hover:opacity-80">
-                                    <span>Workbench</span>
-                                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="7" class="py-8 px-4 text-center text-xs text-ink-muted">
-                                No diagnostic runs recorded yet.
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        <div class="pillars-grid">
+            <div class="pillar-col">
+                <div>
+                    <div class="kicker kicker-accent">01 &middot; RLC Model</div>
+                    <h3 class="font-serif text-xl font-medium text-ink-primary mt-2 mb-2">Distributed RLC Ladder</h3>
+                    <p class="text-[13.5px] leading-relaxed text-ink-secondary">
+                        Every transformer winding behaves as a passive ladder of series inductance (<span class="font-mono"><i>L</i><sub>s</sub></span>), mutual coupling (<span class="font-mono"><i>M</i></span>), and disc capacitances (<span class="font-mono"><i>C</i><sub>s</sub>, <i>C</i><sub>g</sub></span>). Mechanical deformation shifts those constants directly.
+                    </p>
+                </div>
+                <a href="/about#rlc-ladder" class="font-mono text-xs text-terracotta hover:underline">Read circuit derivation &rarr;</a>
+            </div>
+            <div class="pillar-col">
+                <div>
+                    <div class="kicker">02 &middot; Standards</div>
+                    <h3 class="font-serif text-xl font-medium text-ink-primary mt-2 mb-2">IEEE C57.149 &amp; IEC 60076-18</h3>
+                    <p class="text-[13.5px] leading-relaxed text-ink-secondary">
+                        Sub-band partitioning isolates core displacement (&lt; 2 kHz) from winding axial/radial distortion (2–100 kHz) and lead or bushing anomalies (&gt; 100 kHz) on a standardized 500-point log grid.
+                    </p>
+                </div>
+                <a href="/about#sub-bands" class="font-mono text-xs text-terracotta hover:underline">Inspect sub-band thresholds &rarr;</a>
+            </div>
+            <div class="pillar-col">
+                <div>
+                    <div class="kicker">03 &middot; Auditability</div>
+                    <h3 class="font-serif text-xl font-medium text-ink-primary mt-2 mb-2">Defensible Audit Trail</h3>
+                    <p class="text-[13.5px] leading-relaxed text-ink-secondary">
+                        Every Sweep and immutable Diagnostic Run persists in a relational database with reproducible Global Correlation, Max &Delta;dB, Composite Score, and on-demand PDF reporting.
+                    </p>
+                </div>
+                <a href="/history" class="font-mono text-xs text-terracotta hover:underline">Browse Diagnostic Runs &rarr;</a>
             </div>
         </div>
     </section>
 
-    <!-- CALL TO ACTION BANNER -->
-    <section class="max-w-4xl mx-auto text-center bg-terracotta-tint border border-border-subtle rounded-2xl p-8 sm:p-10 space-y-4">
-        <h2 class="font-serif text-2xl sm:text-3xl font-medium text-ink-primary">
-            Ready to evaluate transformer baseline integrity?
-        </h2>
-        <p class="text-sm text-ink-secondary max-w-xl mx-auto font-sans leading-relaxed">
-            Ingest raw sweep frequencies or explore the interactive physics standards manual to discover how sub-band cross-correlation safeguards critical grid infrastructure.
-        </p>
-        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <a href="/analysis" class="px-6 py-2.5 btn-primary text-sm font-medium rounded-lg shadow-soft-sm transition">
-                Launch Diagnostic Workbench
-            </a>
-            <a href="/about" class="px-6 py-2.5 bg-surface text-ink-primary border border-border-medium text-sm font-medium rounded-lg hover:bg-canvas-subtle shadow-soft-xs transition">
-                Read the Technical Manual
-            </a>
+    <!-- 04. REGISTERED TRANSFORMER ASSETS (REAL DB SNAPSHOT) -->
+    <section class="pt-14">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
+            <div>
+                <div class="kicker">04 / Transformer Assets</div>
+                <h2 class="font-serif text-[26px] sm:text-[32px] font-medium tracking-tight text-ink-primary mt-1.5">
+                    Registered Transformer Assets
+                </h2>
+            </div>
+            <a href="/history" class="vb-link-underline">View all Diagnostic Runs &rarr;</a>
+        </div>
+
+        <div class="vb-surface overflow-x-auto">
+            {% if fleet_assets %}
+            <table class="w-full text-left text-[13px] min-w-[660px] border-collapse">
+                <thead class="bg-surface-inset border-b border-border-subtle font-mono text-[10.5px] tracking-wider uppercase text-ink-muted">
+                    <tr>
+                        <th class="py-3 px-4 font-medium">Asset ID</th>
+                        <th class="py-3 px-4 font-medium">Latest Diagnosis</th>
+                        <th class="py-3 px-4 font-medium text-right">Global r</th>
+                        <th class="py-3 px-4 font-medium text-right">Composite</th>
+                        <th class="py-3 px-4 font-medium text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-border-subtle">
+                    {% for asset in fleet_assets[:8] %}
+                    {% set a_style = status_style(asset.status) %}
+                    {% set target_id = asset.latest_run_id if asset.latest_run_id is not none else asset.asset_id %}
+                    <tr class="hover:bg-surface-inset transition">
+                        <td class="py-3 px-4 font-mono text-xs font-semibold text-ink-primary">{{ asset.asset_id }}</td>
+                        <td class="py-3 px-4">
+                            <span class="inline-flex items-center gap-2 text-xs font-medium {{ a_style.text }}">
+                                <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ a_style.dot }}"></span>
+                                {% if asset.status %}
+                                    {{ asset.status }}: {{ asset.fault_type }}
+                                {% else %}
+                                    No diagnostic runs yet
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 font-mono text-xs text-right font-mono-num {{ ccf_text_class(asset.corr, asset.status) }}">
+                            {{ '%.4f'|format(asset.corr) if asset.corr is not none else '—' }}
+                        </td>
+                        <td class="py-3 px-4 font-mono text-xs text-right font-mono-num font-semibold text-ink-primary">
+                            {{ '%.1f'|format(asset.composite_score) if asset.composite_score is not none else '—' }}
+                        </td>
+                        <td class="py-3 px-4 text-right">
+                            <a href="/inspect/{{ target_id }}" class="font-mono text-xs text-terracotta hover:underline">Inspect &#8599;</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="py-10 px-4 text-center text-xs font-mono text-ink-muted">
+                No transformer assets registered yet.
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- 05. QUIET QUICK UPLOAD CTA (STRICTLY file-only contract) -->
+    <section class="pt-14 pb-2">
+        <div class="border-t border-border-subtle pt-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div class="max-w-lg">
+                <div class="kicker kicker-accent">05 / Quick Ingestion</div>
+                <h2 class="font-serif text-[26px] font-medium tracking-tight text-ink-primary mt-1.5">
+                    Ready to evaluate a transformer sweep?
+                </h2>
+                <p class="text-[13.5px] text-ink-secondary mt-1.5 leading-relaxed">
+                    Drop a raw CSV or XLSX sweep export (20 Hz – 2 MHz) for instant IEEE C57.149 scoring, or open the full Workbench to assign a Healthy Baseline.
+                </p>
+            </div>
+
+            <form action="/analyze" method="POST" enctype="multipart/form-data" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto lg:min-w-[440px]">
+                <label for="landingFileInput" id="landingDropzone" class="quick-dropzone flex-1 px-4 py-3 cursor-pointer flex items-center gap-3 text-xs font-mono text-ink-secondary">
+                    <i data-lucide="upload-cloud" class="w-4 h-4 text-terracotta shrink-0"></i>
+                    <span id="landingFileName" class="truncate">Drop CSV/XLSX sweep or browse…</span>
+                    <input type="file" id="landingFileInput" name="file" accept=".csv,.xlsx" required class="hidden"
+                           onchange="document.getElementById('landingFileName').textContent = this.files[0]?.name || 'File selected'; document.getElementById('landingSubmitBtn').disabled = false;">
+                </label>
+                <button type="submit" id="landingSubmitBtn" disabled class="vb-btn vb-btn-primary font-mono text-xs h-[44px] px-5">
+                    Analyze &rarr;
+                </button>
+            </form>
         </div>
     </section>
 
 </div>
-
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-    // Dynamic height synchronization from embedded Anatomy Diagram
+    (function initDiagramFrame() {
+        const frame = document.getElementById('anatomyDiagramFrame');
+        const fullLink = document.getElementById('fullDiagramLink');
+        if (!frame) return;
+        const isDark = document.documentElement.classList.contains('dark');
+        if (isDark) {
+            frame.src = '/diagram?theme=dark&embed=true';
+            if (fullLink) fullLink.href = '/diagram?theme=dark';
+        }
+        frame.addEventListener('load', function() {
+            const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+            try {
+                frame.contentWindow.postMessage({ type: 'setTheme', theme: currentTheme }, '*');
+            } catch (e) {}
+        });
+    })();
+
     window.addEventListener('message', function(event) {
         if (!event.data) return;
-        if (event.data.type === 'diagramHeight' && typeof event.data.height === 'number') {
+        if (event.data.type === 'diagramHeight' && typeof event.data.height === 'number' && event.data.height > 240) {
             const frame = document.getElementById('anatomyDiagramFrame');
-            if (frame && event.data.height > 200) {
-                frame.style.height = event.data.height + 'px';
-            }
+            if (frame) frame.style.height = event.data.height + 'px';
         }
     });
 
-    // Control helpers for the embedded Anatomy Diagram
-    function glideToSubband(index) {
+    function glideToSubband(index, btn) {
+        document.querySelectorAll('.glide-btn[data-stop]').forEach(function(b) {
+            b.classList.remove('active');
+        });
+        if (btn) btn.classList.add('active');
         const frame = document.getElementById('anatomyDiagramFrame');
         if (!frame || !frame.contentWindow) return;
-        frame.contentWindow.postMessage({ type: 'stopIndex', index: index }, '*');
+        try {
+            frame.contentWindow.postMessage({ type: 'stopIndex', index: index }, '*');
+        } catch (e) {}
     }
 
     function toggleDiagramTour() {
+        const btn = document.getElementById('tourToggleBtn');
+        const active = btn ? btn.classList.toggle('active') : false;
+        if (btn) btn.innerHTML = active ? '&#9632; Stop Tour' : '&#9654; Auto Sweep';
         const frame = document.getElementById('anatomyDiagramFrame');
         if (!frame || !frame.contentWindow) return;
-        frame.contentWindow.postMessage({ type: 'toggleTour' }, '*');
+        try {
+            frame.contentWindow.postMessage({ type: 'toggleTour' }, '*');
+        } catch (e) {}
     }
 
-    // Chart.js Bode preview instance
-    let landingChart = null;
-
-    function getChartThemeColors(isDark) {
-        return {
-            grid: isDark ? '#2C2C38' : '#E8E3DA',
-            text: isDark ? '#7E7B74' : '#8D877E',
-            title: isDark ? '#B4B0A7' : '#5C5852',
-            tooltipBg: isDark ? '#141417' : '#1F1E1D',
-            tooltipBorder: isDark ? '#363644' : '#E8E3DA'
-        };
-    }
-
-    window.syncChartTheme = function(theme) {
-        if (!landingChart) return;
-        const isDark = theme === 'dark';
-        const colors = getChartThemeColors(isDark);
-        landingChart.options.scales.x.grid.color = colors.grid;
-        landingChart.options.scales.x.ticks.color = colors.text;
-        landingChart.options.scales.x.title.color = colors.title;
-        landingChart.options.scales.y.grid.color = colors.grid;
-        landingChart.options.scales.y.ticks.color = colors.text;
-        landingChart.options.scales.y.title.color = colors.title;
-        landingChart.options.plugins.tooltip.backgroundColor = colors.tooltipBg;
-        landingChart.options.plugins.tooltip.borderColor = colors.tooltipBorder;
-        landingChart.update();
-    };
-
-    document.addEventListener("DOMContentLoaded", function() {
-        const ctx = document.getElementById('landingBodeChart');
-        if (!ctx) return;
-
-        const isDark = document.documentElement.classList.contains('dark');
-        const themeColors = getChartThemeColors(isDark);
-
-        const frequencies = {{ preview_run.frequencies | tojson if preview_run else '[]' }};
-        const healthyMags = {{ preview_run.magnitude_healthy | tojson if preview_run else '[]' }};
-        const fieldMags   = {{ preview_run.magnitude_uploaded | tojson if preview_run else '[]' }};
-
-        if (frequencies.length === 0) return;
-
-        landingChart = new Chart(ctx.getContext('2d'), {
-            type: 'line',
-            data: {
-                labels: frequencies,
-                datasets: [
-                    {
-                        label: 'Healthy Baseline',
-                        data: healthyMags,
-                        borderColor: '#246B49',
-                        backgroundColor: 'rgba(36, 107, 73, 0.04)',
-                        borderWidth: 2,
-                        pointRadius: 0,
-                        pointHoverRadius: 5,
-                        tension: 0.25,
-                        borderDash: [5, 4]
-                    },
-                    {
-                        label: 'Field Test Sweep',
-                        data: fieldMags,
-                        borderColor: '#CC785C',
-                        backgroundColor: 'rgba(204, 120, 92, 0.08)',
-                        borderWidth: 2.2,
-                        pointRadius: 0,
-                        pointHoverRadius: 6,
-                        tension: 0.25
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                interaction: {
-                    mode: 'index',
-                    intersect: false
-                },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: themeColors.tooltipBg,
-                        titleColor: '#FAF8F5',
-                        bodyColor: '#FAF8F5',
-                        borderColor: themeColors.tooltipBorder,
-                        borderWidth: 1,
-                        padding: 10,
-                        titleFont: { family: 'JetBrains Mono', size: 12 },
-                        bodyFont: { family: 'JetBrains Mono', size: 11 },
-                        callbacks: {
-                            title: (items) => {
-                                const f = Number(items[0].label);
-                                return f >= 1000000 ? (f / 1000000).toFixed(2) + ' MHz' : (f >= 1000 ? (f / 1000).toFixed(1) + ' kHz' : f.toFixed(0) + ' Hz');
-                            },
-                            label: (item) => {
-                                const y = item.parsed?.y;
-                                return y != null ? ` ${item.dataset.label}: ${Number(y).toFixed(2)} dB` : ` ${item.dataset.label}: —`;
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    x: {
-                        type: 'logarithmic',
-                        title: {
-                            display: true,
-                            text: 'Frequency (Hz)',
-                            color: themeColors.title,
-                            font: { family: 'Source Sans 3', size: 11 }
-                        },
-                        grid: {
-                            color: themeColors.grid,
-                            drawBorder: false
-                        },
-                        ticks: {
-                            color: themeColors.text,
-                            font: { family: 'JetBrains Mono', size: 10 },
-                            callback: function(value) {
-                                if ([20, 100, 1000, 10000, 100000, 1000000].includes(value)) {
-                                    return value >= 1000000 ? (value/1000000) + 'M' : (value >= 1000 ? (value/1000) + 'k' : value);
-                                }
-                                return null;
-                            }
-                        }
-                    },
-                    y: {
-                        title: {
-                            display: true,
-                            text: 'Magnitude (dB)',
-                            color: themeColors.title,
-                            font: { family: 'Source Sans 3', size: 11 }
-                        },
-                        grid: {
-                            color: themeColors.grid,
-                            drawBorder: false
-                        },
-                        ticks: {
-                            color: themeColors.text,
-                            font: { family: 'JetBrains Mono', size: 10 }
-                        }
-                    }
-                }
+    // Drag & drop support for quick landing upload
+    (function() {
+        const dz = document.getElementById('landingDropzone');
+        const input = document.getElementById('landingFileInput');
+        if (!dz || !input) return;
+        ['dragenter', 'dragover'].forEach(function(ev) {
+            dz.addEventListener(ev, function(e) { e.preventDefault(); dz.classList.add('drag-over'); });
+        });
+        ['dragleave', 'drop'].forEach(function(ev) {
+            dz.addEventListener(ev, function(e) { e.preventDefault(); dz.classList.remove('drag-over'); });
+        });
+        dz.addEventListener('drop', function(e) {
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                input.files = e.dataTransfer.files;
+                document.getElementById('landingFileName').textContent = e.dataTransfer.files[0].name;
+                document.getElementById('landingSubmitBtn').disabled = false;
             }
         });
-
-        // Initialize embedded diagram theme on iframe load
-        const frame = document.getElementById('anatomyDiagramFrame');
-        if (frame) {
-            frame.addEventListener('load', function() {
-                const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-                try {
-                    frame.contentWindow.postMessage({ type: 'setTheme', theme: currentTheme }, '*');
-                } catch(e) {}
-            });
-        }
-    });
+    })();
 </script>
 {% endblock %}

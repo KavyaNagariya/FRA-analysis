@@ -1,303 +1,204 @@
 {% extends "base.html" %}
 
-{% block title %}Fleet Telemetry & Baseline Registry | FRA Intelligence{% endblock %}
+{% block title %}Diagnostic Runs | FRA Intelligence{% endblock %}
+
+{% block extra_head %}
+<style>
+    .filter-tab {
+        border: none;
+        background: transparent;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        padding: 12px 2px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .filter-tab:hover { color: var(--ink-primary); }
+    .filter-tab.active {
+        color: var(--ink-primary);
+        font-weight: 600;
+        box-shadow: inset 0 -2px 0 var(--ink-primary);
+    }
+    .search-bare {
+        width: 240px;
+        height: 32px;
+        padding: 0 4px 0 24px;
+        border: none;
+        border-bottom: 1px solid transparent;
+        background: transparent;
+        font-size: 13px;
+        color: var(--ink-primary);
+        outline: none;
+    }
+    .search-bare:focus {
+        border-bottom-color: var(--ink-primary);
+    }
+    .search-bare::placeholder {
+        color: var(--ink-muted);
+    }
+</style>
+{% endblock %}
 
 {% block content %}
 {% set active_page = 'history' %}
 
-<div class="space-y-8">
+<div class="space-y-5">
 
-    <!-- SUB-HEADER CONTEXT & ACTIONS -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border-subtle">
+    <!-- LEDGER HEADER + INLINE COUNTERS (REPLACES 8 KPI BOXES) -->
+    <section class="pt-2 pb-4 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
         <div>
-            <div class="flex items-center gap-2 font-mono text-xs text-ink-muted uppercase">
-                <span class="w-1.5 h-1.5 rounded-full bg-terracotta"></span>
-                <span>SUBSTATION FLEET REGISTRY // IMMUTABLE DIAGNOSTIC RUNS</span>
-            </div>
-            <h1 class="font-serif text-3xl font-medium text-ink-primary tracking-tight mt-1">
-                Fleet Records & Diagnostic Run Registry
+            <div class="kicker">04 / Diagnostic Runs</div>
+            <h1 class="font-serif text-[34px] sm:text-[40px] font-medium tracking-tight text-ink-primary mt-1 leading-tight">
+                Run Ledger
             </h1>
-            <p class="text-sm text-ink-secondary mt-1 max-w-2xl font-sans">
-                Append-only audit trail of persisted high-voltage transformer Diagnostic Runs, tracking IEEE C57.149 sub-band correlation scores, Maximum Magnitude Deviation (&Delta;dB), and downloadable PDF reports.
+            <p class="text-[13.5px] text-ink-secondary mt-1 max-w-2xl">
+                Append-only history of persisted Diagnostic Runs tracking Global Correlation, Max Deviation (&Delta;dB), Composite Score, and on-demand IEEE PDF reports.
             </p>
         </div>
 
-        <div class="flex items-center gap-3">
-            <button type="button" onclick="exportFleetCSV()" class="inline-flex items-center gap-2 px-4 py-2 bg-surface text-ink-secondary hover:text-ink-primary border border-border-medium rounded-lg text-xs font-mono font-medium shadow-soft-xs hover:bg-canvas-subtle transition">
-                <i data-lucide="download" class="w-4 h-4 text-ink-muted"></i>
-                <span>Export CSV</span>
+        <div class="flex flex-wrap items-center gap-6">
+            <div class="flex items-center gap-6 font-mono">
+                <div>
+                    <strong class="block text-lg font-semibold text-ink-primary leading-none font-mono-num">{{ stats.total }}</strong>
+                    <span class="text-[10px] uppercase tracking-wider text-ink-muted">Runs</span>
+                </div>
+                <div>
+                    <strong class="block text-lg font-semibold text-ink-primary leading-none font-mono-num">{{ '%.4f'|format(stats.mean_corr) if stats.mean_corr is not none else '—' }}</strong>
+                    <span class="text-[10px] uppercase tracking-wider text-ink-muted">Mean r</span>
+                </div>
+                <div>
+                    <strong class="block text-lg font-semibold text-ink-primary leading-none font-mono-num">{{ '%.1f'|format(stats.mean_composite_score) if stats.mean_composite_score is not none else '—' }}</strong>
+                    <span class="text-[10px] uppercase tracking-wider text-ink-muted">Mean Score</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="exportFleetCSV()" class="vb-btn vb-btn-sm font-mono">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-ink-muted"></i>
+                    <span>Export CSV</span>
+                </button>
+                <a href="/analysis" class="vb-btn vb-btn-sm vb-btn-primary font-mono">
+                    + Upload Sweep
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- HAIRLINE STATUS FILTER TAB STRIP & SEARCH -->
+    <section class="border-t border-b border-border-subtle flex flex-col md:flex-row md:items-center justify-between gap-2">
+        <div class="flex items-stretch gap-5 overflow-x-auto overflow-y-hidden" role="tablist" aria-label="Filter Diagnostic Runs by status">
+            <button type="button" onclick="setStatusFilter('ALL')" id="filterAll" class="filter-tab active">
+                ALL <span class="text-ink-muted ml-1">{{ stats.total }}</span>
             </button>
-            <a href="/analysis" class="inline-flex items-center gap-2 px-4 py-2 btn-primary rounded-lg text-xs font-mono font-medium shadow-soft-xs transition">
-                <i data-lucide="upload-cloud" class="w-4 h-4 text-terracotta"></i>
-                <span>Ingest Sweep</span>
-            </a>
-        </div>
-    </div>
-
-    <!-- FLEET TELEMETRY RIBBON (ALL 5 DIAGNOSTIC STATUSES + AVERAGES) -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-        <!-- Total Runs -->
-        <div class="bg-surface border border-border-subtle p-4 rounded-xl shadow-soft-xs">
-            <div class="flex items-center justify-between font-mono text-[11px] text-ink-muted uppercase tracking-wider">
-                <span>TOTAL RUNS</span>
-                <i data-lucide="cpu" class="w-4 h-4 text-ink-muted"></i>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-bold font-mono text-ink-primary">{{ stats.total }}</span>
-                <span class="text-[11px] font-mono text-ink-muted">RUNS</span>
-            </div>
-            <div class="mt-2 text-[11px] font-mono text-ink-muted flex items-center justify-between border-t border-border-subtle pt-1.5">
-                <span>SUBSTATIONS</span>
-                <span class="text-ink-secondary">{{ substation_count if substation_count else '—' }}</span>
-            </div>
-        </div>
-
-        <!-- Healthy -->
-        <div class="bg-surface border border-border-subtle p-4 rounded-xl shadow-soft-xs">
-            <div class="flex items-center justify-between font-mono text-[11px] text-ink-muted uppercase tracking-wider">
-                <span>HEALTHY</span>
-                <span class="w-2 h-2 rounded-full bg-sage"></span>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-bold font-mono text-sage">{{ stats.healthy }}</span>
-                <span class="text-[11px] font-mono text-ink-muted">VERIFIED</span>
-            </div>
-            <div class="mt-2 text-[11px] font-mono text-ink-muted flex items-center justify-between border-t border-border-subtle pt-1.5">
-                <span>THRESHOLD</span>
-                <span class="text-sage font-medium">CCF &ge; 0.98</span>
-            </div>
-        </div>
-
-        <!-- Warning -->
-        <div class="bg-surface border border-border-subtle p-4 rounded-xl shadow-soft-xs">
-            <div class="flex items-center justify-between font-mono text-[11px] text-ink-muted uppercase tracking-wider">
-                <span>WARNING</span>
-                <span class="w-2 h-2 rounded-full bg-ochre"></span>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-bold font-mono text-ochre">{{ stats.warning }}</span>
-                <span class="text-[11px] font-mono text-ink-muted">WATCHLIST</span>
-            </div>
-            <div class="mt-2 text-[11px] font-mono text-ink-muted flex items-center justify-between border-t border-border-subtle pt-1.5">
-                <span>THRESHOLD</span>
-                <span class="text-ochre font-medium">0.90 &le; CCF &lt; 0.98</span>
-            </div>
-        </div>
-
-        <!-- Danger -->
-        <div class="bg-surface border border-border-subtle p-4 rounded-xl shadow-soft-xs">
-            <div class="flex items-center justify-between font-mono text-[11px] text-ink-muted uppercase tracking-wider">
-                <span>DANGER</span>
-                <span class="w-2 h-2 rounded-full bg-terracotta"></span>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-bold font-mono text-terracotta">{{ stats.danger }}</span>
-                <span class="text-[11px] font-mono text-ink-muted">HIGH RISK</span>
-            </div>
-            <div class="mt-2 text-[11px] font-mono text-ink-muted flex items-center justify-between border-t border-border-subtle pt-1.5">
-                <span>THRESHOLD</span>
-                <span class="text-terracotta font-medium">0.80 &le; CCF &lt; 0.90</span>
-            </div>
-        </div>
-
-        <!-- Critical -->
-        <div class="bg-surface border border-border-subtle p-4 rounded-xl shadow-soft-xs">
-            <div class="flex items-center justify-between font-mono text-[11px] text-ink-muted uppercase tracking-wider">
-                <span>CRITICAL</span>
-                <span class="w-2 h-2 rounded-full bg-crimson"></span>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-bold font-mono text-crimson">{{ stats.critical }}</span>
-                <span class="text-[11px] font-mono text-ink-muted">ACTION REQ</span>
-            </div>
-            <div class="mt-2 text-[11px] font-mono text-ink-muted flex items-center justify-between border-t border-border-subtle pt-1.5">
-                <span>THRESHOLD</span>
-                <span class="text-crimson font-medium">CCF &lt; 0.80</span>
-            </div>
-        </div>
-
-        <!-- Insufficient Data -->
-        <div class="bg-surface border border-border-subtle p-4 rounded-xl shadow-soft-xs">
-            <div class="flex items-center justify-between font-mono text-[11px] text-ink-muted uppercase tracking-wider">
-                <span>INSUFFICIENT DATA</span>
-                <span class="w-2 h-2 rounded-full bg-ink-muted"></span>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-bold font-mono text-ink-secondary">{{ stats.insufficient_data }}</span>
-                <span class="text-[11px] font-mono text-ink-muted">INCOMPLETE</span>
-            </div>
-            <div class="mt-2 text-[11px] font-mono text-ink-muted flex items-center justify-between border-t border-border-subtle pt-1.5">
-                <span>COVERAGE</span>
-                <span class="text-ink-secondary">NO VALID BANDS</span>
-            </div>
-        </div>
-
-        <!-- Fleet Mean Global Correlation -->
-        <div class="bg-surface border border-border-subtle p-4 rounded-xl shadow-soft-xs">
-            <div class="flex items-center justify-between font-mono text-[11px] text-ink-muted uppercase tracking-wider">
-                <span>MEAN GLOBAL CORR</span>
-                <i data-lucide="activity" class="w-4 h-4 text-terracotta"></i>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-bold font-mono text-ink-primary font-mono-num">{{ '%.4f'|format(stats.mean_corr) if stats.mean_corr is not none else '—' }}</span>
-                <span class="text-[11px] font-mono text-ink-muted">AVG</span>
-            </div>
-            <div class="mt-2 text-[11px] font-mono text-ink-muted flex items-center justify-between border-t border-border-subtle pt-1.5">
-                <span>METRIC</span>
-                <span class="text-ink-secondary">PEARSON r</span>
-            </div>
-        </div>
-
-        <!-- Fleet Mean Composite Score -->
-        <div class="bg-surface border border-border-subtle p-4 rounded-xl shadow-soft-xs">
-            <div class="flex items-center justify-between font-mono text-[11px] text-ink-muted uppercase tracking-wider">
-                <span>MEAN COMPOSITE</span>
-                <i data-lucide="gauge" class="w-4 h-4 text-ink-muted"></i>
-            </div>
-            <div class="mt-2 flex items-baseline gap-2">
-                <span class="text-2xl font-bold font-mono text-ink-primary font-mono-num">{{ '%.1f'|format(stats.mean_composite_score) if stats.mean_composite_score is not none else '—' }}</span>
-                <span class="text-[11px] font-mono text-ink-muted">{% if stats.mean_composite_score is not none %}/ 100{% endif %}</span>
-            </div>
-            <div class="mt-2 text-[11px] font-mono text-ink-muted flex items-center justify-between border-t border-border-subtle pt-1.5">
-                <span>COMPOSITE</span>
-                <span class="text-ink-secondary">60% CCF / 40% ML</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- FILTER & SEARCH STRIP -->
-    <div class="bg-surface border border-border-subtle p-3 rounded-xl shadow-soft-xs flex flex-col lg:flex-row items-center justify-between gap-3">
-        <!-- Search Field -->
-        <div class="relative w-full lg:w-80">
-            <i data-lucide="search" class="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="searchInput" oninput="filterRecords()" placeholder="Search asset, substation, or fault…" 
-                   class="w-full pl-9 pr-3 py-1.5 bg-canvas-warm border border-border-subtle rounded-lg text-xs font-sans text-ink-primary placeholder-ink-muted focus:border-terracotta transition">
-        </div>
-
-        <!-- Filter Pills (All 5 Diagnostic Statuses) -->
-        <div class="flex items-center gap-1.5 text-xs font-mono overflow-x-auto w-full lg:w-auto">
-            <button type="button" onclick="setStatusFilter('ALL')" id="filterAll" class="px-3 py-1 rounded-full font-medium btn-primary transition shadow-soft-xs whitespace-nowrap">
-                ALL ({{ stats.total }})
+            <button type="button" onclick="setStatusFilter('HEALTHY')" id="filterHealthy" class="filter-tab">
+                HEALTHY <span class="text-ink-muted ml-1">{{ stats.healthy }}</span>
             </button>
-            <button type="button" onclick="setStatusFilter('HEALTHY')" id="filterHealthy" class="px-3 py-1 rounded-full text-ink-secondary hover:text-ink-primary transition whitespace-nowrap">
-                HEALTHY ({{ stats.healthy }})
+            <button type="button" onclick="setStatusFilter('WARNING')" id="filterWarning" class="filter-tab">
+                WARNING <span class="text-ink-muted ml-1">{{ stats.warning }}</span>
             </button>
-            <button type="button" onclick="setStatusFilter('WARNING')" id="filterWarning" class="px-3 py-1 rounded-full text-ink-secondary hover:text-ink-primary transition whitespace-nowrap">
-                WARNING ({{ stats.warning }})
+            <button type="button" onclick="setStatusFilter('DANGER')" id="filterDanger" class="filter-tab">
+                DANGER <span class="text-ink-muted ml-1">{{ stats.danger }}</span>
             </button>
-            <button type="button" onclick="setStatusFilter('DANGER')" id="filterDanger" class="px-3 py-1 rounded-full text-ink-secondary hover:text-ink-primary transition whitespace-nowrap">
-                DANGER ({{ stats.danger }})
+            <button type="button" onclick="setStatusFilter('CRITICAL')" id="filterCritical" class="filter-tab">
+                CRITICAL <span class="text-ink-muted ml-1">{{ stats.critical }}</span>
             </button>
-            <button type="button" onclick="setStatusFilter('CRITICAL')" id="filterCritical" class="px-3 py-1 rounded-full text-ink-secondary hover:text-ink-primary transition whitespace-nowrap">
-                CRITICAL ({{ stats.critical }})
-            </button>
-            <button type="button" onclick="setStatusFilter('INSUFFICIENT DATA')" id="filterInsufficient" class="px-3 py-1 rounded-full text-ink-secondary hover:text-ink-primary transition whitespace-nowrap">
-                INSUFFICIENT DATA ({{ stats.insufficient_data }})
+            <button type="button" onclick="setStatusFilter('INSUFFICIENT DATA')" id="filterInsufficient" class="filter-tab">
+                INSUFFICIENT DATA <span class="text-ink-muted ml-1">{{ stats.insufficient_data }}</span>
             </button>
         </div>
-    </div>
 
-    <!-- DIAGNOSTIC RUNS AUDIT TABLE -->
-    <div class="border border-border-subtle rounded-xl bg-surface overflow-hidden shadow-soft-card">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs font-sans" id="recordsTable">
-                <thead class="bg-canvas-subtle border-b border-border-subtle font-mono text-[11px] text-ink-muted uppercase">
-                    <tr>
-                        <th class="py-3.5 px-4 font-semibold">Run / Asset ID & Substation</th>
-                        <th class="py-3.5 px-4 font-semibold">Voltage Rating</th>
-                        <th class="py-3.5 px-4 font-semibold">Test Date</th>
-                        <th class="py-3.5 px-4 font-semibold">Global Correlation</th>
-                        <th class="py-3.5 px-4 font-semibold">Max Deviation (&Delta;dB)</th>
-                        <th class="py-3.5 px-4 font-semibold">Composite Score</th>
-                        <th class="py-3.5 px-4 font-semibold">Diagnosed Condition</th>
-                        <th class="py-3.5 px-4 text-center font-semibold">Status</th>
-                        <th class="py-3.5 px-4 text-right font-semibold">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border-subtle" id="recordsTbody">
-                    {% for record in records %}
-                    {% set row_style = status_style(record.status) %}
-                    <tr class="record-row hover:bg-canvas-subtle/50 transition cursor-pointer" 
-                        data-status="{{ record.status | upper }}"
-                        data-search="{{ record.run_id }} {{ record.asset_id }} {{ record.substation or '' }} {{ record.fault_type }} {{ record.voltage_rating or '' }}"
-                        onclick="if(!event.target.closest('a, button')) window.location='/inspect/{{ record.run_id }}'">
-
-                        <!-- Asset ID & Substation -->
-                        <td class="py-3.5 px-4">
-                            <div class="font-mono font-bold text-ink-primary text-xs">
-                                {{ record.asset_id }}
-                                <span class="text-[10px] font-normal text-ink-muted ml-1">#{{ record.run_id }}</span>
-                            </div>
-                            <div class="text-[11px] text-ink-muted mt-0.5">{{ record.substation or '—' }}</div>
-                        </td>
-
-                        <!-- Voltage Rating -->
-                        <td class="py-3.5 px-4 font-mono text-ink-secondary">
-                            {{ record.voltage_rating or '—' }}
-                        </td>
-
-                        <!-- Test Date -->
-                        <td class="py-3.5 px-4 font-mono text-ink-muted whitespace-nowrap">
-                            {{ record.date }}
-                        </td>
-
-                        <!-- Global Correlation -->
-                        <td class="py-3.5 px-4 font-mono font-bold font-mono-num {{ ccf_text_class(record.corr, record.status) }}">
-                            {{ '%.4f'|format(record.corr) }}
-                        </td>
-
-                        <!-- Maximum Magnitude Deviation (ΔdB) -->
-                        <td class="py-3.5 px-4 font-mono text-ink-secondary font-mono-num whitespace-nowrap">
-                            {{ '%.2f'|format(record.max_dev_db) }} dB
-                        </td>
-
-                        <!-- Composite Score -->
-                        <td class="py-3.5 px-4 font-mono text-ink-primary font-medium font-mono-num">
-                            {{ '%.1f'|format(record.composite_score) }}
-                        </td>
-
-                        <!-- Diagnosed Condition & Worst Valid Sub-band -->
-                        <td class="py-3.5 px-4">
-                            <div class="font-medium text-ink-primary">{{ record.fault_type }}</div>
-                            <div class="text-[10px] font-mono text-ink-muted mt-0.5">{{ record.subband }}</div>
-                        </td>
-
-                        <!-- Status Pill -->
-                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border {{ row_style.badge }}">
-                                <span class="w-1.5 h-1.5 rounded-full {{ row_style.dot }}"></span>
-                                {{ record.status | upper }}
-                            </span>
-                        </td>
-
-                        <!-- Action Links -->
-                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center gap-1.5">
-                                <a href="/inspect/{{ record.run_id }}" class="inline-flex items-center gap-1 px-2.5 py-1 bg-canvas-warm border border-border-medium rounded-md text-xs font-mono text-ink-secondary hover:text-ink-primary hover:border-terracotta transition shadow-soft-xs">
-                                    <span>Inspect</span>
-                                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-terracotta"></i>
-                                </a>
-                                <a href="/reports/{{ record.run_id }}.pdf" class="inline-flex items-center gap-1 px-2.5 py-1 bg-surface border border-border-subtle rounded-md text-xs font-mono text-ink-secondary hover:text-ink-primary hover:border-border-medium transition shadow-soft-xs" title="Download PDF Report">
-                                    <i data-lucide="file-text" class="w-3.5 h-3.5 text-ink-muted"></i>
-                                    <span>PDF</span>
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="9" class="py-10 px-4 text-center text-sm text-ink-muted font-sans">
-                            No diagnostic runs recorded yet. Upload a sweep in the <a href="/analysis" class="text-terracotta hover:underline">Diagnostic Workbench</a> to begin.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <div class="relative flex items-center py-2 md:py-0">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-ink-muted absolute left-0.5 pointer-events-none"></i>
+            <input type="text" id="searchInput" oninput="filterRecords()" placeholder="Filter asset, substation, or fault…" class="search-bare">
         </div>
-    </div>
+    </section>
+
+    <!-- DIAGNOSTIC RUNS LEDGER TABLE -->
+    <section class="vb-surface overflow-x-auto">
+        <table class="w-full text-left text-[13px] min-w-[900px] border-collapse" id="recordsTable">
+            <thead class="bg-surface-inset border-b border-border-subtle font-mono text-[10.5px] text-ink-muted uppercase tracking-wider">
+                <tr>
+                    <th class="py-3 px-4 font-medium">Run / Asset</th>
+                    <th class="py-3 px-4 font-medium">Date</th>
+                    <th class="py-3 px-4 font-medium">Status</th>
+                    <th class="py-3 px-4 font-medium">Diagnosed Condition</th>
+                    <th class="py-3 px-4 font-medium text-right">Global r</th>
+                    <th class="py-3 px-4 font-medium text-right">Max Deviation (&Delta;dB)</th>
+                    <th class="py-3 px-4 font-medium text-right">Composite Score</th>
+                    <th class="py-3 px-4 font-medium text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-subtle" id="recordsTbody">
+                {% for record in records %}
+                {% set row_style = status_style(record.status) %}
+                <tr class="record-row hover:bg-surface-inset transition cursor-pointer"
+                    data-status="{{ record.status | upper }}"
+                    data-search="{{ record.run_id }} {{ record.asset_id }} {{ record.substation or '' }} {{ record.fault_type }} {{ record.voltage_rating or '' }}"
+                    onclick="if(!event.target.closest('a, button')) window.location='/inspect/{{ record.run_id }}'">
+
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-2 font-mono text-xs">
+                            <span class="text-ink-muted">#{{ record.run_id }}</span>
+                            <span class="font-semibold text-ink-primary">{{ record.asset_id }}</span>
+                        </div>
+                        {% if record.substation or record.voltage_rating %}
+                        <div class="text-[11px] text-ink-muted mt-0.5">
+                            {{ record.substation or '—' }}{% if record.voltage_rating %} &middot; {{ record.voltage_rating }}{% endif %}
+                        </div>
+                        {% endif %}
+                    </td>
+
+                    <td class="py-3.5 px-4 font-mono text-xs text-ink-muted whitespace-nowrap">
+                        {{ record.date }}
+                    </td>
+
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-[10px] font-mono font-semibold border {{ row_style.badge }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ row_style.dot }}"></span>
+                            {{ record.status | upper }}
+                        </span>
+                    </td>
+
+                    <td class="py-3.5 px-4">
+                        <div class="font-medium text-ink-primary text-[13px]">{{ record.fault_type }}</div>
+                        <div class="text-[10.5px] font-mono text-ink-muted mt-0.5">{{ record.subband }}</div>
+                    </td>
+
+                    <td class="py-3.5 px-4 font-mono text-xs text-right font-mono-num font-semibold {{ ccf_text_class(record.corr, record.status) }}">
+                        {{ '%.4f'|format(record.corr) if record.corr is not none else '—' }}
+                    </td>
+
+                    <td class="py-3.5 px-4 font-mono text-xs text-right font-mono-num text-ink-secondary whitespace-nowrap">
+                        {{ '%.2f'|format(record.max_dev_db) }} dB
+                    </td>
+
+                    <td class="py-3.5 px-4 font-mono text-xs text-right font-mono-num font-semibold text-ink-primary">
+                        {{ '%.1f'|format(record.composite_score) }}
+                    </td>
+
+                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-3 font-mono text-xs">
+                            <a href="/inspect/{{ record.run_id }}" class="text-terracotta hover:underline">Inspect &#8599;</a>
+                            <a href="/reports/{{ record.run_id }}.pdf" class="text-ink-secondary hover:text-ink-primary hover:underline" title="Download PDF Report">PDF</a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="py-12 px-4 text-center text-sm text-ink-muted">
+                        No diagnostic runs recorded yet. Upload a sweep in the <a href="/analysis" class="text-terracotta hover:underline">Workbench</a> to begin.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
 
 </div>
-
 {% endblock %}
 
 {% block extra_scripts %}
@@ -317,30 +218,20 @@
         currentStatusFilter = status;
         Object.values(filterButtonMap).forEach(id => {
             const btn = document.getElementById(id);
-            if (btn) {
-                btn.className = "px-3 py-1 rounded-full text-ink-secondary hover:text-ink-primary transition whitespace-nowrap";
-            }
+            if (btn) btn.classList.remove('active');
         });
-
         const activeBtn = document.getElementById(filterButtonMap[status]);
-        if (activeBtn) {
-            activeBtn.className = "px-3 py-1 rounded-full font-medium btn-primary transition shadow-soft-xs whitespace-nowrap";
-        }
-
+        if (activeBtn) activeBtn.classList.add('active');
         filterRecords();
     }
 
     function filterRecords() {
         const query = document.getElementById('searchInput').value.toLowerCase();
-        const rows = document.querySelectorAll('.record-row');
-
-        rows.forEach(row => {
+        document.querySelectorAll('.record-row').forEach(row => {
             const status = row.getAttribute('data-status');
             const searchContent = row.getAttribute('data-search').toLowerCase();
-
             const statusMatches = (currentStatusFilter === 'ALL' || status === currentStatusFilter);
             const queryMatches = (!query || searchContent.includes(query));
-
             row.style.display = (statusMatches && queryMatches) ? '' : 'none';
         });
     }
@@ -356,11 +247,9 @@
             alert('No records available to export.');
             return;
         }
-
         let csvContent = "Run ID,Asset ID,Substation,Voltage Rating,Test Date,Composite Score,Status,Fault Type,Sub-band,Global Correlation,Max Deviation (dB)\n";
-
         records.forEach(r => {
-            const row = [
+            csvContent += [
                 r.run_id,
                 csvEscape(r.asset_id),
                 csvEscape(r.substation || '—'),
@@ -372,15 +261,13 @@
                 csvEscape(r.subband),
                 r.global_correlation,
                 r.max_dev_db,
-            ];
-            csvContent += row.join(",") + "\n";
+            ].join(",") + "\n";
         });
-
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.setAttribute("href", url);
-        link.setAttribute("download", `fleet_fra_runs_${new Date().toISOString().slice(0,10)}.csv`);
+        link.setAttribute("download", `diagnostic_runs_${new Date().toISOString().slice(0,10)}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);

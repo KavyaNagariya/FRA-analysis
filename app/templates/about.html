@@ -1,489 +1,817 @@
 {% extends "base.html" %}
 
-{% block title %}Standards & SFRA Diagnostic Guide | FRA Intelligence{% endblock %}
+{% block title %}Standards &amp; SFRA Diagnostic Guide | FRA Intelligence{% endblock %}
 
 {% block extra_head %}
-<!-- KaTeX for crisp mathematical typography -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        if (typeof renderMathInElement === 'function') {
-            renderMathInElement(document.body, {
-                delimiters: [
-                    {left: '$$', right: '$$', display: true},
-                    {left: '$', right: '$', display: false},
-                    {left: '\\(', right: '\\)', display: false},
-                    {left: '\\[', right: '\\]', display: true}
-                ],
-                throwOnError: false
-            });
+<style>
+    .index-bar {
+        position: sticky;
+        top: 56px;
+        z-index: 30;
+        background: var(--canvas-warm);
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--border-subtle);
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+    .index-link {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--ink-muted);
+        white-space: nowrap;
+        padding-bottom: 2px;
+        border-bottom: 2px solid transparent;
+        transition: color 0.12s ease, border-color 0.12s ease;
+    }
+    .index-link:hover, .index-link.active {
+        color: var(--ink-primary);
+        font-weight: 600;
+        border-bottom-color: var(--terracotta);
+    }
+    .spec-section {
+        padding: 40px 0;
+        border-bottom: 1px solid var(--border-subtle);
+        scroll-margin-top: 112px;
+    }
+    .param-strip, .bands-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .param-col, .band-col {
+        padding: 18px 24px 8px 0;
+        border-right: 1px solid var(--border-subtle);
+        min-width: 0;
+    }
+    .param-col + .param-col, .band-col + .band-col { padding-left: 24px; }
+    .param-col:last-child, .band-col:last-child { border-right: none; }
+    .series-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        padding: 0 9px;
+        border-radius: 3px;
+        border: 1px solid var(--border-subtle);
+        background: var(--canvas-warm);
+        color: var(--ink-muted);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+    .series-toggle.active[data-series="baseline"] { color: var(--sage); background: var(--sage-tint); border-color: var(--sage-border); }
+    .series-toggle.active[data-series="test"] { color: var(--terracotta); background: var(--terracotta-tint); border-color: var(--terracotta-border); }
+    .series-toggle.active[data-series="delta"] { color: var(--ochre); background: var(--ochre-tint); border-color: var(--ochre-border); }
+    .seg-btn {
+        border: none;
+        background: transparent;
+        color: var(--ink-secondary);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 500;
+        padding: 5px 10px;
+        cursor: pointer;
+        border-right: 1px solid var(--border-subtle);
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn.active { background: var(--surface); color: var(--ink-primary); font-weight: 600; }
+    @media (max-width: 960px) {
+        .param-strip, .bands-grid { grid-template-columns: 1fr; }
+        .param-col, .band-col {
+            border-right: none;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 16px;
         }
-    });
-    window.addEventListener("load", function() {
-        if (typeof renderMathInElement === 'function') {
-            renderMathInElement(document.body, {
-                delimiters: [
-                    {left: '$$', right: '$$', display: true},
-                    {left: '$', right: '$', display: false},
-                    {left: '\\(', right: '\\)', display: false},
-                    {left: '\\[', right: '\\]', display: true}
-                ],
-                throwOnError: false
-            });
-        }
-    });
-</script>
+        .param-col:last-child, .band-col:last-child { border-bottom: none; }
+    }
+</style>
 {% endblock %}
 
 {% block content %}
 {% set active_page = 'standards' %}
 
-<div class="max-w-5xl mx-auto space-y-12">
-
-    <!-- EDITORIAL MONOGRAPH HEADER -->
-    <div class="pb-6 border-b border-border-subtle space-y-3">
-        <div class="flex items-center gap-2 font-mono text-xs text-ink-muted uppercase">
-            <span class="w-1.5 h-1.5 rounded-full bg-terracotta"></span>
-            <span>TECHNICAL SPECIFICATION // IEEE STD C57.149 & IEC 60076-18</span>
-        </div>
-        <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-medium text-ink-primary tracking-tight">
-            Physical Principles & Diagnostic Standards for Sweep Frequency Response Analysis
+<div>
+    <!-- Monograph Header -->
+    <section class="pt-4 pb-7 border-b border-border-subtle">
+        <div class="kicker kicker-accent">Technical Specification &middot; IEEE Std C57.149 &amp; IEC 60076-18</div>
+        <h1 class="font-serif text-[32px] sm:text-[44px] leading-[1.08] font-medium tracking-tight text-ink-primary mt-2.5 max-w-4xl">
+            Physical Principles &amp; Diagnostic Standards for Sweep Frequency Response Analysis
         </h1>
-        <p class="text-base text-ink-secondary leading-relaxed font-sans max-w-3xl">
-            A definitive engineering monograph detailing the distributed parameter electrical modeling, frequency sub-band partitioning, mathematical cross-correlation criteria, and mechanical fault detection mechanics for power apparatus.
+        <p class="text-[15.5px] leading-relaxed text-ink-secondary max-w-3xl mt-3.5">
+            Engineering reference detailing the distributed parameter electrical modeling, standardized frequency sub-band partitioning, mathematical cross-correlation criteria, and mechanical fault detection mechanics for high-voltage power transformers.
         </p>
-
-        <!-- Standard Accreditations -->
-        <div class="flex flex-wrap items-center gap-2 pt-2 text-xs font-mono text-ink-muted">
-            <span class="px-2.5 py-1 bg-surface border border-border-subtle rounded-md shadow-soft-xs text-ink-secondary">IEEE Std C57.149-2012</span>
-            <span class="px-2.5 py-1 bg-surface border border-border-subtle rounded-md shadow-soft-xs text-ink-secondary">IEC 60076-18:2012</span>
-            <span class="px-2.5 py-1 bg-surface border border-border-subtle rounded-md shadow-soft-xs text-ink-secondary">CIGRE TB 342</span>
-            <span class="px-2.5 py-1 bg-surface border border-border-subtle rounded-md shadow-soft-xs text-ink-secondary">DL/T 911-2016</span>
+        <div class="flex flex-wrap gap-2 mt-5 font-mono text-[11px] text-ink-secondary">
+            <span class="px-2.5 py-1 bg-surface border border-border-subtle rounded-sm">IEEE Std C57.149-2012</span>
+            <span class="px-2.5 py-1 bg-surface border border-border-subtle rounded-sm">IEC 60076-18:2012</span>
+            <span class="px-2.5 py-1 bg-surface border border-border-subtle rounded-sm">CIGRE TB 342</span>
+            <span class="px-2.5 py-1 bg-surface border border-border-subtle rounded-sm">DL/T 911-2016</span>
         </div>
-    </div>
+    </section>
 
-    <!-- QUICK JUMP SUB-NAV -->
-    <div class="bg-surface border border-border-subtle p-2 rounded-xl shadow-soft-xs sticky top-20 z-30 flex items-center gap-1 overflow-x-auto text-xs font-mono text-ink-secondary">
-        <a href="#rlc-ladder" class="px-3 py-1.5 rounded-lg hover:bg-canvas-subtle hover:text-ink-primary transition whitespace-nowrap">
-            §1 RLC Ladder Model
-        </a>
-        <a href="#sub-bands" class="px-3 py-1.5 rounded-lg hover:bg-canvas-subtle hover:text-ink-primary transition whitespace-nowrap">
-            §2 Sub-Band Criteria
-        </a>
-        <a href="#mathematics" class="px-3 py-1.5 rounded-lg hover:bg-canvas-subtle hover:text-ink-primary transition whitespace-nowrap">
-            §3 Mathematical Formulations
-        </a>
-        <a href="#fault-matrix" class="px-3 py-1.5 rounded-lg hover:bg-canvas-subtle hover:text-ink-primary transition whitespace-nowrap">
-            §4 Fault Signature Matrix
-        </a>
-        <a href="#simulator" class="px-3 py-1.5 rounded-lg bg-terracotta-tint text-terracotta font-medium hover:bg-terracotta/20 transition whitespace-nowrap ml-auto">
-            §5 Interactive Simulator
-        </a>
-    </div>
+    <!-- Sticky Section Sub-Nav -->
+    <nav class="index-bar" aria-label="Standards sections">
+        <a href="#rlc-ladder" class="index-link active">&sect;1 RLC Ladder Model</a>
+        <a href="#sub-bands" class="index-link">&sect;2 Sub-Band Criteria</a>
+        <a href="#mathematics" class="index-link">&sect;3 Mathematical Formulations</a>
+        <a href="#fault-matrix" class="index-link">&sect;4 Fault Signature Matrix</a>
+        <a href="#simulator" class="index-link">&sect;5 Interactive Simulator</a>
+    </nav>
 
-    <!-- SECTION 1: PHYSICAL PRINCIPLES & DISTRIBUTED RLC LADDER -->
-    <section id="rlc-ladder" class="space-y-6 scroll-mt-32">
-        <div>
-            <div class="text-xs font-mono text-terracotta uppercase tracking-wider font-semibold">Section 01</div>
-            <h2 class="font-serif text-2xl sm:text-3xl font-medium text-ink-primary mt-1">
-                Distributed Parameter RLC Ladder Network
-            </h2>
+    <!-- SECTION 01: DISTRIBUTED RLC LADDER -->
+    <section id="rlc-ladder" class="spec-section">
+        <div class="kicker kicker-accent">Section 01</div>
+        <h2 class="font-serif text-[26px] sm:text-[31px] font-medium tracking-tight text-ink-primary mt-1.5 mb-3">
+            Distributed Parameter RLC Ladder Network
+        </h2>
+        <div class="text-[14.5px] leading-relaxed text-ink-secondary max-w-3xl space-y-3">
+            <p>In low-frequency power engineering, a transformer winding is conventionally treated as a lumped inductive element ($L$) with slight series resistance ($R$). Under wideband SFRA excitation (20 Hz to 2 MHz), the geometric arrangement of disk coils, turns, insulation barriers, and tank enclosure behaves as a complex, multi-resonant <strong>distributed parameter ladder network</strong>.</p>
+            <p>Because physical dimensions dictate localized capacitance ($C = \varepsilon A / d$) and inductance ($L = \mu N^2 A / l$), any physical displacement caused by through-fault electromagnetic forces or transit shocks permanently shifts the transfer function.</p>
         </div>
 
-        <div class="prose max-w-none text-sm text-ink-secondary leading-relaxed font-sans space-y-4">
-            <p>
-                In low-frequency power engineering, a transformer winding is conventionally treated as a lumped inductive element ($L$) with slight series resistance ($R$). However, under high-frequency excitation (20 Hz to 2 MHz), the geometric arrangement of the disk coils, turns, insulation barriers, and tank enclosure behaves as a complex, multi-resonant <strong>distributed parameter ladder network</strong>.
-            </p>
-            <p>
-                Because physical dimensions dictate localized capacitance ($C = \varepsilon A / d$) and inductance ($L = \mu N^2 A / l$), any physical displacement caused by through-fault electromagnetic forces or shipping impacts permanently shifts the transfer function:
-            </p>
-        </div>
-
-        <!-- Distributed RLC Diagram Card (Anthropic Styled SVG) -->
-        <div class="bg-surface border border-border-subtle p-6 rounded-2xl shadow-soft-card space-y-4">
-            <div class="font-serif font-semibold text-base text-ink-primary">
+        <div class="vb-surface p-5 sm:p-6 mt-6">
+            <div class="font-serif text-[17px] font-medium text-ink-primary mb-3">
                 Distributed Ladder Representation of Winding Disk Section
             </div>
-            
-            <div class="p-6 bg-canvas-warm rounded-xl border border-border-subtle flex items-center justify-center overflow-x-auto">
-                <svg viewBox="0 0 760 180" class="w-full max-w-2xl text-ink-primary font-mono text-xs select-none">
-                    <!-- Input Terminal -->
-                    <circle cx="40" cy="90" r="5" fill="var(--terracotta)"/>
-                    <text x="35" y="70" text-anchor="middle" fill="var(--terracotta)" font-weight="bold">V_in</text>
-                    <line x1="45" y1="90" x2="90" y2="90" stroke="var(--ink-primary)" stroke-width="2"/>
+            <div class="overflow-x-auto bg-surface-inset border border-border-subtle rounded p-5 mb-4">
+                <svg viewBox="0 0 780 190" style="width:100%;min-width:640px;height:auto;display:block;font-family:var(--font-mono);" aria-label="Distributed RLC Ladder Network">
+                    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="36" cy="98" r="5" fill="var(--terracotta)"/>
+                        <text x="36" y="76" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--terracotta)">V_in</text>
+                        <line x1="41" y1="98" x2="86" y2="98" stroke="var(--ink-primary)" stroke-width="1.8"/>
 
-                    <!-- Disk 1 Series Branch -->
-                    <rect x="90" y="80" width="30" height="20" fill="var(--surface)" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <text x="105" y="94" text-anchor="middle" font-size="10" fill="var(--ink-primary)">R_s</text>
-                    <line x1="120" y1="90" x2="145" y2="90" stroke="var(--ink-primary)" stroke-width="2"/>
-                    
-                    <!-- Inductor Ls -->
-                    <path d="M 145,90 Q 155,75 165,90 Q 175,75 185,90 Q 195,75 205,90" fill="none" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <text x="175" y="65" text-anchor="middle" font-size="10" fill="var(--ink-primary)">L_s1</text>
-                    <line x1="205" y1="90" x2="250" y2="90" stroke="var(--ink-primary)" stroke-width="2"/>
+                        <!-- Core magnetizing branch L_m -->
+                        <circle cx="72" cy="98" r="3" fill="var(--ink-primary)"/>
+                        <line x1="72" y1="98" x2="72" y2="118" stroke="var(--ink-primary)" stroke-width="1.4"/>
+                        <path d="M 72,118 Q 84,124 72,130 Q 84,136 72,142 Q 84,148 72,154" stroke="var(--ochre)" stroke-width="1.8"/>
+                        <line x1="72" y1="154" x2="72" y2="164" stroke="var(--ink-primary)" stroke-width="1.4"/>
+                        <line x1="64" y1="164" x2="80" y2="164" stroke="var(--ink-primary)" stroke-width="1.6"/>
+                        <line x1="67" y1="169" x2="77" y2="169" stroke="var(--ink-primary)" stroke-width="1.2"/>
+                        <text x="50" y="140" text-anchor="end" font-size="10.5" fill="var(--ochre)">L_m</text>
 
-                    <!-- Series Capacitance Cs in parallel above -->
-                    <line x1="130" y1="90" x2="130" y2="40" stroke="var(--ink-muted)" stroke-width="1.5" stroke-dasharray="3,3"/>
-                    <line x1="130" y1="40" x2="160" y2="40" stroke="var(--ink-muted)" stroke-width="1.5"/>
-                    <line x1="160" y1="30" x2="160" y2="50" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <line x1="168" y1="30" x2="168" y2="50" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <line x1="168" y1="40" x2="220" y2="40" stroke="var(--ink-muted)" stroke-width="1.5"/>
-                    <line x1="220" y1="40" x2="220" y2="90" stroke="var(--ink-muted)" stroke-width="1.5" stroke-dasharray="3,3"/>
-                    <text x="164" y="24" text-anchor="middle" fill="var(--terracotta)" font-size="10">C_s (Inter-disk)</text>
+                        <!-- Disk 1 -->
+                        <rect x="86" y="88" width="32" height="20" fill="var(--surface)" stroke="var(--ink-primary)" stroke-width="1.7"/>
+                        <text x="102" y="102" text-anchor="middle" font-size="10" fill="var(--ink-primary)">R_s</text>
+                        <line x1="118" y1="98" x2="148" y2="98" stroke="var(--ink-primary)" stroke-width="1.8"/>
+                        <path d="M 148,98 Q 158,81 168,98 Q 178,81 188,98 Q 198,81 208,98" stroke="var(--ink-primary)" stroke-width="1.8"/>
+                        <text x="178" y="74" text-anchor="middle" font-size="10.5" fill="var(--ink-primary)">L_s1</text>
+                        <line x1="208" y1="98" x2="262" y2="98" stroke="var(--ink-primary)" stroke-width="1.8"/>
 
-                    <!-- Shunt Capacitance to Ground Cg -->
-                    <circle cx="250" cy="90" r="3" fill="var(--ink-primary)"/>
-                    <line x1="250" y1="90" x2="250" y2="130" stroke="var(--ink-primary)" stroke-width="1.5"/>
-                    <line x1="240" y1="130" x2="260" y2="130" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <line x1="240" y1="138" x2="260" y2="138" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <line x1="250" y1="138" x2="250" y2="155" stroke="var(--ink-primary)" stroke-width="1.5"/>
-                    <!-- Ground symbol -->
-                    <line x1="242" y1="155" x2="258" y2="155" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <line x1="245" y1="160" x2="255" y2="160" stroke="var(--ink-primary)" stroke-width="1.5"/>
-                    <line x1="248" y1="165" x2="252" y2="165" stroke="var(--ink-primary)" stroke-width="1"/>
-                    <text x="285" y="136" font-size="10" fill="var(--sage)">C_g (To Tank)</text>
+                        <!-- C_s inter-disk parallel -->
+                        <line x1="132" y1="98" x2="132" y2="46" stroke="var(--ink-muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+                        <line x1="132" y1="46" x2="170" y2="46" stroke="var(--ink-muted)" stroke-width="1.4"/>
+                        <line x1="170" y1="36" x2="170" y2="56" stroke="var(--terracotta)" stroke-width="2"/>
+                        <line x1="178" y1="36" x2="178" y2="56" stroke="var(--terracotta)" stroke-width="2"/>
+                        <line x1="178" y1="46" x2="228" y2="46" stroke="var(--ink-muted)" stroke-width="1.4"/>
+                        <line x1="228" y1="46" x2="228" y2="98" stroke="var(--ink-muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+                        <text x="174" y="28" text-anchor="middle" font-size="10.5" fill="var(--terracotta)">C_s (Inter-disk)</text>
 
-                    <!-- Node continuation to Disk 2 -->
-                    <line x1="250" y1="90" x2="310" y2="90" stroke="var(--ink-primary)" stroke-width="2"/>
-                    
-                    <!-- Disk 2 -->
-                    <rect x="310" y="80" width="30" height="20" fill="var(--surface)" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <text x="325" y="94" text-anchor="middle" font-size="10" fill="var(--ink-primary)">R_s</text>
-                    <line x1="340" y1="90" x2="365" y2="90" stroke="var(--ink-primary)" stroke-width="2"/>
-                    
-                    <!-- Inductor Ls2 -->
-                    <path d="M 365,90 Q 375,75 385,90 Q 395,75 405,90 Q 415,75 425,90" fill="none" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <text x="395" y="65" text-anchor="middle" font-size="10" fill="var(--ink-primary)">L_s2</text>
-                    <line x1="425" y1="90" x2="480" y2="90" stroke="var(--ink-primary)" stroke-width="2"/>
+                        <!-- C_g shunt 1 -->
+                        <circle cx="262" cy="98" r="3" fill="var(--ink-primary)"/>
+                        <line x1="262" y1="98" x2="262" y2="132" stroke="var(--ink-primary)" stroke-width="1.4"/>
+                        <line x1="251" y1="132" x2="273" y2="132" stroke="var(--sage)" stroke-width="2"/>
+                        <line x1="251" y1="140" x2="273" y2="140" stroke="var(--sage)" stroke-width="2"/>
+                        <line x1="262" y1="140" x2="262" y2="164" stroke="var(--ink-primary)" stroke-width="1.4"/>
+                        <line x1="254" y1="164" x2="270" y2="164" stroke="var(--ink-primary)" stroke-width="1.6"/>
+                        <line x1="257" y1="169" x2="267" y2="169" stroke="var(--ink-primary)" stroke-width="1.2"/>
+                        <text x="280" y="140" font-size="10.5" fill="var(--sage)">C_g (To Tank)</text>
 
-                    <!-- Shunt to Core Lm / Cg -->
-                    <circle cx="480" cy="90" r="3" fill="var(--ink-primary)"/>
-                    <line x1="480" y1="90" x2="480" y2="130" stroke="var(--ink-primary)" stroke-width="1.5"/>
-                    <line x1="470" y1="130" x2="490" y2="130" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <line x1="470" y1="138" x2="490" y2="138" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <line x1="480" y1="138" x2="480" y2="155" stroke="var(--ink-primary)" stroke-width="1.5"/>
-                    <!-- Ground symbol -->
-                    <line x1="472" y1="155" x2="488" y2="155" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <line x1="475" y1="160" x2="485" y2="160" stroke="var(--ink-primary)" stroke-width="1.5"/>
-                    <line x1="478" y1="165" x2="482" y2="165" stroke="var(--ink-primary)" stroke-width="1"/>
+                        <!-- Disk 2 -->
+                        <line x1="262" y1="98" x2="346" y2="98" stroke="var(--ink-primary)" stroke-width="1.8"/>
+                        <rect x="346" y="88" width="32" height="20" fill="var(--surface)" stroke="var(--ink-primary)" stroke-width="1.7"/>
+                        <text x="362" y="102" text-anchor="middle" font-size="10" fill="var(--ink-primary)">R_s</text>
+                        <line x1="378" y1="98" x2="404" y2="98" stroke="var(--ink-primary)" stroke-width="1.8"/>
+                        <path d="M 404,98 Q 414,81 424,98 Q 434,81 444,98 Q 454,81 464,98" stroke="var(--ink-primary)" stroke-width="1.8"/>
+                        <text x="434" y="74" text-anchor="middle" font-size="10.5" fill="var(--ink-primary)">L_s2</text>
+                        <line x1="464" y1="98" x2="520" y2="98" stroke="var(--ink-primary)" stroke-width="1.8"/>
 
-                    <!-- Mutual Inductance Arc -->
-                    <path d="M 175,55 Q 285,15 395,55" fill="none" stroke="var(--terracotta)" stroke-width="1.5" stroke-dasharray="4,3"/>
-                    <text x="285" y="28" text-anchor="middle" fill="var(--terracotta)" font-size="10" font-weight="bold">Mutual Inductance M_12</text>
+                        <!-- Mutual coupling M_12 -->
+                        <path d="M 184,62 Q 306,12 428,62" stroke="var(--terracotta)" stroke-width="1.4" stroke-dasharray="4 3"/>
+                        <text x="306" y="29" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--terracotta)">Mutual Inductance M&#8321;&#8322;</text>
 
-                    <!-- Ellipsis continuation -->
-                    <line x1="480" y1="90" x2="540" y2="90" stroke="var(--ink-primary)" stroke-width="2"/>
-                    <text x="570" y="94" font-size="16" fill="var(--ink-muted)">. . .</text>
-                    <line x1="600" y1="90" x2="660" y2="90" stroke="var(--ink-primary)" stroke-width="2"/>
+                        <!-- C_g shunt 2 -->
+                        <circle cx="520" cy="98" r="3" fill="var(--ink-primary)"/>
+                        <line x1="520" y1="98" x2="520" y2="132" stroke="var(--ink-primary)" stroke-width="1.4"/>
+                        <line x1="509" y1="132" x2="531" y2="132" stroke="var(--sage)" stroke-width="2"/>
+                        <line x1="509" y1="140" x2="531" y2="140" stroke="var(--sage)" stroke-width="2"/>
+                        <line x1="520" y1="140" x2="520" y2="164" stroke="var(--ink-primary)" stroke-width="1.4"/>
+                        <line x1="512" y1="164" x2="528" y2="164" stroke="var(--ink-primary)" stroke-width="1.6"/>
+                        <line x1="515" y1="169" x2="525" y2="169" stroke="var(--ink-primary)" stroke-width="1.2"/>
 
-                    <!-- Output Terminal -->
-                    <circle cx="665" cy="90" r="5" fill="var(--sage)"/>
-                    <text x="670" y="70" text-anchor="middle" fill="var(--sage)" font-weight="bold">V_out</text>
+                        <!-- Ellipsis & Output -->
+                        <line x1="520" y1="98" x2="578" y2="98" stroke="var(--ink-primary)" stroke-width="1.8"/>
+                        <text x="614" y="102" text-anchor="middle" font-size="15" fill="var(--ink-muted)">. . .</text>
+                        <line x1="648" y1="98" x2="710" y2="98" stroke="var(--ink-primary)" stroke-width="1.8"/>
+                        <circle cx="716" cy="98" r="5" fill="var(--sage)"/>
+                        <text x="720" y="76" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--sage)">V_out</text>
+                    </g>
                 </svg>
             </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 text-xs font-sans text-ink-secondary">
-                <div class="p-3 bg-canvas-warm rounded-lg border border-border-subtle">
-                    <strong class="font-mono text-terracotta block mb-1">Series Capacitance ($C_s$)</strong>
+            <div class="param-strip border-t border-border-subtle text-[13px] leading-relaxed text-ink-secondary">
+                <div class="param-col">
+                    <strong class="block font-mono text-[11.5px] text-terracotta mb-1.5">Series Capacitance ($C_s$)</strong>
                     Inter-disk and inter-turn insulation geometry. Changes during axial winding compression, disk tilting, or turn telescoping.
                 </div>
-                <div class="p-3 bg-canvas-warm rounded-lg border border-border-subtle">
-                    <strong class="font-mono text-sage block mb-1">Shunt Capacitance ($C_g$)</strong>
+                <div class="param-col">
+                    <strong class="block font-mono text-[11.5px] text-sage mb-1.5">Shunt Capacitance ($C_g$)</strong>
                     Radial distance between winding and core leg or grounded tank wall. Altered during radial hoop buckling or coil bulging.
                 </div>
-                <div class="p-3 bg-canvas-warm rounded-lg border border-border-subtle">
-                    <strong class="font-mono text-ink-primary block mb-1">Mutual Inductance ($M$)</strong>
-                    Magnetic coupling between physical disk coils. Governed by magnetic core permeability and coil alignment.
+                <div class="param-col">
+                    <strong class="block font-mono text-[11.5px] text-ink-primary mb-1.5">Mutual Inductance ($M$) &amp; Core ($L_m$)</strong>
+                    Magnetic coupling between physical disk coils and laminated core leg permeability governing low-frequency resonances.
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- SECTION 2: STANDARDIZED SUB-BANDS -->
-    <section id="sub-bands" class="space-y-6 scroll-mt-32">
-        <div>
-            <div class="text-xs font-mono text-sage uppercase tracking-wider font-semibold">Section 02</div>
-            <h2 class="font-serif text-2xl sm:text-3xl font-medium text-ink-primary mt-1">
-                IEEE C57.149 Standard Sub-Band Partitioning
-            </h2>
-        </div>
-
-        <p class="text-sm text-ink-secondary leading-relaxed font-sans">
-            IEEE Std C57.149 partitions the complete 2 MHz spectrum into three distinct physical diagnostic bands. Each band corresponds to a different dominant circuit regime within the apparatus:
+    <!-- SECTION 02: SUB-BAND CRITERIA -->
+    <section id="sub-bands" class="spec-section">
+        <div class="kicker text-sage">Section 02</div>
+        <h2 class="font-serif text-[26px] sm:text-[31px] font-medium tracking-tight text-ink-primary mt-1.5 mb-2.5">
+            IEEE C57.149 Standard Sub-Band Partitioning
+        </h2>
+        <p class="text-[14.5px] text-ink-secondary leading-relaxed max-w-3xl mb-5">
+            IEEE Std C57.149 partitions the 2 MHz SFRA spectrum into three distinct physical diagnostic sub-bands, each governed by a different circuit regime inside the apparatus:
         </p>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <!-- Low Band Card -->
-            <div class="bg-surface border border-border-subtle p-5 rounded-2xl shadow-soft-xs space-y-3">
-                <div class="flex items-center justify-between pb-2 border-b border-border-subtle">
-                    <span class="text-xs font-mono font-semibold text-ochre uppercase">Sub-Band 1</span>
-                    <span class="text-xs font-mono text-ink-muted">&lt; 2 kHz</span>
-                </div>
-                <h3 class="font-serif font-semibold text-lg text-ink-primary">Core & Magnetization</h3>
-                <p class="text-xs text-ink-secondary leading-relaxed font-sans">
+        <div class="bands-grid border-t border-b border-border-subtle py-2">
+            <div class="band-col">
+                <div class="kicker text-ochre">Sub-Band I &middot; &lt; 2 kHz</div>
+                <h3 class="font-serif text-[21px] font-medium text-ink-primary mt-2 mb-2">Core &amp; Magnetization</h3>
+                <p class="text-[13.5px] leading-relaxed text-ink-secondary mb-3">
                     Governed primarily by the main core leg open-circuit magnetizing inductance ($L_m$). Parallel resonance zero occurs at the first notch ($f_0$).
                 </p>
-                <div class="pt-2 text-xs font-mono text-ink-muted space-y-1">
-                    <div>• Core sheet displacement</div>
-                    <div>• Grounding strap discontinuity</div>
-                    <div>• Residual remanence flux</div>
-                </div>
+                <ul class="font-mono text-[11.5px] text-ink-muted space-y-1.5">
+                    <li>&bull; Core sheet displacement</li>
+                    <li>&bull; Grounding strap discontinuity</li>
+                    <li>&bull; Residual remanence flux</li>
+                </ul>
             </div>
-
-            <!-- Mid Band Card -->
-            <div class="bg-surface border border-border-subtle p-5 rounded-2xl shadow-soft-xs space-y-3">
-                <div class="flex items-center justify-between pb-2 border-b border-border-subtle">
-                    <span class="text-xs font-mono font-semibold text-terracotta uppercase">Sub-Band 2</span>
-                    <span class="text-xs font-mono text-ink-muted">2 kHz – 100 kHz</span>
-                </div>
-                <h3 class="font-serif font-semibold text-lg text-ink-primary">Winding Structure</h3>
-                <p class="text-xs text-ink-secondary leading-relaxed font-sans">
+            <div class="band-col">
+                <div class="kicker kicker-accent">Sub-Band II &middot; 2–100 kHz</div>
+                <h3 class="font-serif text-[21px] font-medium text-ink-primary mt-2 mb-2">Winding Structure</h3>
+                <p class="text-[13.5px] leading-relaxed text-ink-secondary mb-3">
                     Governed by leakage inductance and disk capacitances ($L_s, C_s, C_g$). Contains multiple poles and zeros sensitive to millimeter-level coil shifts.
                 </p>
-                <div class="pt-2 text-xs font-mono text-ink-muted space-y-1">
-                    <div>• Axial coil displacement</div>
-                    <div>• Radial hoop buckling</div>
-                    <div>• Turn-to-turn insulation breakdown</div>
-                </div>
+                <ul class="font-mono text-[11.5px] text-ink-muted space-y-1.5">
+                    <li>&bull; Axial coil displacement</li>
+                    <li>&bull; Radial hoop buckling</li>
+                    <li>&bull; Turn-to-turn insulation breakdown</li>
+                </ul>
             </div>
-
-            <!-- High Band Card -->
-            <div class="bg-surface border border-border-subtle p-5 rounded-2xl shadow-soft-xs space-y-3">
-                <div class="flex items-center justify-between pb-2 border-b border-border-subtle">
-                    <span class="text-xs font-mono font-semibold text-sage uppercase">Sub-Band 3</span>
-                    <span class="text-xs font-mono text-ink-muted">&gt; 100 kHz</span>
-                </div>
-                <h3 class="font-serif font-semibold text-lg text-ink-primary">Leads & Bushings</h3>
-                <p class="text-xs text-ink-secondary leading-relaxed font-sans">
+            <div class="band-col">
+                <div class="kicker text-sage">Sub-Band III &middot; &gt; 100 kHz</div>
+                <h3 class="font-serif text-[21px] font-medium text-ink-primary mt-2 mb-2">Leads &amp; Bushings</h3>
+                <p class="text-[13.5px] leading-relaxed text-ink-secondary mb-3">
                     Governed by internal connection leads, turret geometries, bushing capacitances ($C_1, C_2$), and tap changer wiring.
                 </p>
-                <div class="pt-2 text-xs font-mono text-ink-muted space-y-1">
-                    <div>• Bushing tap lead looseness</div>
-                    <div>• DETC / OLTC switch misalignment</div>
-                    <div>• Test lead grounding errors</div>
-                </div>
+                <ul class="font-mono text-[11.5px] text-ink-muted space-y-1.5">
+                    <li>&bull; Bushing tap lead looseness</li>
+                    <li>&bull; DETC / OLTC switch misalignment</li>
+                    <li>&bull; Test lead grounding errors</li>
+                </ul>
             </div>
         </div>
     </section>
 
-    <!-- SECTION 3: MATHEMATICAL FORMULATIONS -->
-    <section id="mathematics" class="space-y-6 scroll-mt-32">
-        <div>
-            <div class="text-xs font-mono text-ink-muted uppercase tracking-wider font-semibold">Section 03</div>
-            <h2 class="font-serif text-2xl sm:text-3xl font-medium text-ink-primary mt-1">
-                Mathematical Evaluation Formulations
-            </h2>
-        </div>
+    <!-- SECTION 03: MATHEMATICAL FORMULATIONS -->
+    <section id="mathematics" class="spec-section">
+        <div class="kicker">Section 03</div>
+        <h2 class="font-serif text-[26px] sm:text-[31px] font-medium tracking-tight text-ink-primary mt-1.5 mb-5">
+            Mathematical Evaluation Formulations
+        </h2>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Formula 1: Correlation -->
-            <div class="bg-surface border border-border-subtle p-6 rounded-2xl shadow-soft-xs space-y-3">
-                <h3 class="font-serif font-semibold text-base text-ink-primary">
-                    1. Pearson Cross-Correlation Coefficient ($\rho_{xy}$ / $R^2$)
-                </h3>
-                <p class="text-xs text-ink-secondary leading-relaxed font-sans">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="vb-surface p-6 min-w-0">
+                <h3 class="font-serif text-lg font-medium text-ink-primary mb-2">1. Pearson Cross-Correlation Coefficient ($\rho_{xy}$ / CCF)</h3>
+                <p class="text-[13px] text-ink-secondary leading-relaxed">
                     Evaluates spectral similarity between baseline $X$ and current sweep $Y$ across $N$ frequency points:
                 </p>
-                <div class="p-4 bg-canvas-warm rounded-xl border border-border-subtle text-ink-primary text-center overflow-x-auto text-sm sm:text-base">
+                <div class="bg-surface-inset border border-border-subtle rounded p-4 my-3.5 text-center overflow-x-auto">
                     $$\rho_{xy} = \frac{\sum_{i=1}^N (X_i - \bar{X})(Y_i - \bar{Y})}{\sqrt{\sum_{i=1}^N (X_i - \bar{X})^2 \sum_{i=1}^N (Y_i - \bar{Y})^2}}$$
                 </div>
-                <div class="text-xs font-mono text-ink-muted pt-1">
-                    <span>4-Tier CCF Thresholds: $\ge 0.98$ Healthy · $0.90\text{–}0.98$ Warning · $0.80\text{–}0.90$ Danger · $< 0.80$ Critical</span>
+                <div class="font-mono text-[11px] text-ink-muted">
+                    4-Tier CCF Thresholds: $\ge 0.98$ Healthy &middot; $0.90\text{–}0.98$ Warning &middot; $0.80\text{–}0.90$ Danger &middot; $&lt; 0.80$ Critical
                 </div>
             </div>
 
-            <!-- Formula 2: ASLE -->
-            <div class="bg-surface border border-border-subtle p-6 rounded-2xl shadow-soft-xs space-y-3">
-                <h3 class="font-serif font-semibold text-base text-ink-primary">
-                    2. Absolute Sum of Logarithmic Error (ASLE)
-                </h3>
-                <p class="text-xs text-ink-secondary leading-relaxed font-sans">
+            <div class="vb-surface p-6 min-w-0">
+                <h3 class="font-serif text-lg font-medium text-ink-primary mb-2">2. Absolute Sum of Logarithmic Error (ASLE)</h3>
+                <p class="text-[13px] text-ink-secondary leading-relaxed">
                     Measures decibel deviation across logarithmic frequency intervals:
                 </p>
-                <div class="p-4 bg-canvas-warm rounded-xl border border-border-subtle text-ink-primary text-center overflow-x-auto text-sm sm:text-base">
+                <div class="bg-surface-inset border border-border-subtle rounded p-4 my-3.5 text-center overflow-x-auto">
                     $$\text{ASLE} = \frac{1}{N} \sum_{i=1}^N \left|20\log_{10}(Y_i) - 20\log_{10}(X_i)\right|$$
                 </div>
-                <div class="text-xs font-mono text-ink-muted pt-1">
-                    <span>Threshold: $\text{ASLE} < 1.0\text{ dB}$ Normal · $\text{ASLE} > 3.0\text{ dB}$ Anomaly</span>
+                <div class="font-mono text-[11px] text-ink-muted">
+                    Threshold: $\text{ASLE} &lt; 1.0\text{ dB}$ Normal &middot; $\text{ASLE} &gt; 3.0\text{ dB}$ Anomaly
+                </div>
+            </div>
+
+            <div class="vb-surface p-6 md:col-span-2 min-w-0">
+                <h3 class="font-serif text-lg font-medium text-ink-primary mb-2">3. Composite Score (Blended Physics + ML Diagnostic Index)</h3>
+                <p class="text-[13px] text-ink-secondary leading-relaxed">
+                    Bounded 0–100 score weighting worst valid Sub-band Correlation Coefficient (60%) alongside the 4-class ML classifier confidence (40%):
+                </p>
+                <div class="bg-surface-inset border border-border-subtle rounded p-4 mt-3.5 text-center overflow-x-auto">
+                    $$\text{Score} = \text{clamp}\!\left(60 \cdot \text{CCF}_{\text{worst}} + 0.40 \cdot C_{\text{ML}}, \; 0, \; 100\right)$$
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- SECTION 4: FAULT SIGNATURE MATRIX -->
-    <section id="fault-matrix" class="space-y-6 scroll-mt-32">
-        <div>
-            <div class="text-xs font-mono text-crimson uppercase tracking-wider font-semibold">Section 04</div>
-            <h2 class="font-serif text-2xl sm:text-3xl font-medium text-ink-primary mt-1">
-                Mechanical Fault Signature Matrix
-            </h2>
-        </div>
+    <!-- SECTION 04: FAULT SIGNATURE MATRIX -->
+    <section id="fault-matrix" class="spec-section">
+        <div class="kicker text-crimson">Section 04</div>
+        <h2 class="font-serif text-[26px] sm:text-[31px] font-medium tracking-tight text-ink-primary mt-1.5 mb-5">
+            Mechanical Fault Signature Matrix
+        </h2>
 
-        <div class="border border-border-subtle rounded-xl bg-surface overflow-hidden shadow-soft-card">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs font-sans">
-                    <thead class="bg-canvas-subtle border-b border-border-subtle font-mono text-[11px] text-ink-muted uppercase">
-                        <tr>
-                            <th class="py-3 px-4 font-semibold">Physical Failure Mode</th>
-                            <th class="py-3 px-4 font-semibold">Primary Band</th>
-                            <th class="py-3 px-4 font-semibold">Circuit Mechanism</th>
-                            <th class="py-3 px-4 font-semibold">Observed Spectral Effect</th>
-                            <th class="py-3 px-4 font-semibold">IEEE Severity</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border-subtle">
-                        <tr>
-                            <td class="py-3 px-4 font-medium text-ink-primary">Axial Winding Displacement</td>
-                            <td class="py-3 px-4 font-mono text-terracotta">2 kHz – 100 kHz</td>
-                            <td class="py-3 px-4 text-ink-secondary">Disk compression, altered $C_s, M$</td>
-                            <td class="py-3 px-4 text-ink-secondary">Resonance zeros shift upward, $\Delta\text{dB} > 6$</td>
-                            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-crimson-tint text-crimson border border-crimson-border">CRITICAL</span></td>
-                        </tr>
-                        <tr>
-                            <td class="py-3 px-4 font-medium text-ink-primary">Radial Winding Buckling</td>
-                            <td class="py-3 px-4 font-mono text-terracotta">10 kHz – 200 kHz</td>
-                            <td class="py-3 px-4 text-ink-secondary">Hoop stress distortion, altered $C_g$</td>
-                            <td class="py-3 px-4 text-ink-secondary">New anti-resonance notches emerge</td>
-                            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-crimson-tint text-crimson border border-crimson-border">CRITICAL</span></td>
-                        </tr>
-                        <tr>
-                            <td class="py-3 px-4 font-medium text-ink-primary">Core Laminate Looseness</td>
-                            <td class="py-3 px-4 font-mono text-ochre">&lt; 2 kHz</td>
-                            <td class="py-3 px-4 text-ink-secondary">Core gap changes, altered $L_m$</td>
-                            <td class="py-3 px-4 text-ink-secondary">First resonance peak shifts $\pm 100\text{ Hz}$</td>
-                            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-ochre-tint text-ochre border border-ochre-border">WARNING</span></td>
-                        </tr>
-                        <tr>
-                            <td class="py-3 px-4 font-medium text-ink-primary">Lead / Bushing Looseness</td>
-                            <td class="py-3 px-4 font-mono text-sage">&gt; 100 kHz</td>
-                            <td class="py-3 px-4 text-ink-secondary">Turret inductance, bushing capacitance</td>
-                            <td class="py-3 px-4 text-ink-secondary">High frequency attenuation tail drift</td>
-                            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-ochre-tint text-ochre border border-ochre-border">WARNING</span></td>
-                        </tr>
-                        <tr>
-                            <td class="py-3 px-4 font-medium text-ink-primary">Healthy Baseline Alignment</td>
-                            <td class="py-3 px-4 font-mono text-sage">All Bands</td>
-                            <td class="py-3 px-4 text-ink-secondary">Nominal geometric parameters</td>
-                            <td class="py-3 px-4 text-ink-secondary">Identical pole/zero tracks ($\text{CCF} \ge 0.98$)</td>
-                            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-sage-tint text-sage border border-sage-border">HEALTHY</span></td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+        <div class="vb-surface overflow-x-auto">
+            <table class="w-full text-left text-[13px] min-w-[760px] border-collapse">
+                <thead class="bg-surface-inset border-b border-border-subtle font-mono text-[10.5px] text-ink-muted uppercase tracking-wider">
+                    <tr>
+                        <th class="py-3 px-4 font-medium">Physical Failure Mode</th>
+                        <th class="py-3 px-4 font-medium">Primary Band</th>
+                        <th class="py-3 px-4 font-medium">Circuit Mechanism</th>
+                        <th class="py-3 px-4 font-medium">Observed Spectral Effect</th>
+                        <th class="py-3 px-4 font-medium">IEEE Severity</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-border-subtle">
+                    <tr>
+                        <td class="py-3.5 px-4 font-semibold text-ink-primary">Axial Winding Displacement</td>
+                        <td class="py-3.5 px-4 font-mono text-terracotta text-xs">2 kHz – 100 kHz</td>
+                        <td class="py-3.5 px-4 text-ink-secondary">Disk compression, altered $C_s, M$</td>
+                        <td class="py-3.5 px-4 text-ink-secondary">Resonance zeros shift upward, $\Delta\text{dB} &gt; 6$</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-sm text-[10px] font-mono font-semibold bg-crimson-tint text-crimson border border-crimson-border">CRITICAL</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-3.5 px-4 font-semibold text-ink-primary">Radial Winding Buckling</td>
+                        <td class="py-3.5 px-4 font-mono text-terracotta text-xs">10 kHz – 200 kHz</td>
+                        <td class="py-3.5 px-4 text-ink-secondary">Hoop stress distortion, altered $C_g$</td>
+                        <td class="py-3.5 px-4 text-ink-secondary">New anti-resonance notches emerge</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-sm text-[10px] font-mono font-semibold bg-crimson-tint text-crimson border border-crimson-border">CRITICAL</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-3.5 px-4 font-semibold text-ink-primary">Core Laminate Looseness</td>
+                        <td class="py-3.5 px-4 font-mono text-ochre text-xs">&lt; 2 kHz</td>
+                        <td class="py-3.5 px-4 text-ink-secondary">Core gap changes, altered $L_m$</td>
+                        <td class="py-3.5 px-4 text-ink-secondary">First resonance peak shifts $\pm 100\text{ Hz}$</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-sm text-[10px] font-mono font-semibold bg-ochre-tint text-ochre border border-ochre-border">WARNING</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-3.5 px-4 font-semibold text-ink-primary">Lead / Bushing Looseness</td>
+                        <td class="py-3.5 px-4 font-mono text-sage text-xs">&gt; 100 kHz</td>
+                        <td class="py-3.5 px-4 text-ink-secondary">Turret inductance, bushing capacitance</td>
+                        <td class="py-3.5 px-4 text-ink-secondary">High-frequency attenuation tail drift</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-sm text-[10px] font-mono font-semibold bg-ochre-tint text-ochre border border-ochre-border">WARNING</span></td>
+                    </tr>
+                    <tr>
+                        <td class="py-3.5 px-4 font-semibold text-ink-primary">Healthy Baseline Alignment</td>
+                        <td class="py-3.5 px-4 font-mono text-sage text-xs">All Bands</td>
+                        <td class="py-3.5 px-4 text-ink-secondary">Nominal geometric parameters</td>
+                        <td class="py-3.5 px-4 text-ink-secondary">Identical pole/zero tracks ($\text{CCF} \ge 0.98$)</td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded-sm text-[10px] font-mono font-semibold bg-sage-tint text-sage border border-sage-border">HEALTHY</span></td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </section>
 
-    <!-- SECTION 5: INTERACTIVE SIMULATOR -->
-    <section id="simulator" class="bg-surface border border-border-subtle p-6 sm:p-8 rounded-2xl shadow-soft-card space-y-6 scroll-mt-32">
-        <div class="border-b border-border-subtle pb-4">
-            <div class="text-xs font-mono text-terracotta uppercase tracking-wider font-semibold">Section 05</div>
-            <h2 class="font-serif text-2xl font-medium text-ink-primary mt-1">
-                Interactive IEEE Sub-Band Evaluation Simulator
-            </h2>
-            <p class="text-xs text-ink-secondary mt-1 font-sans">
-                Adjust correlation and shift parameters below to test the IEEE Std C57.149 classification logic and resulting utility recommendations.
-            </p>
-        </div>
+    <!-- SECTION 05: RESPONSIVE INTERACTIVE SUB-BAND SIMULATOR -->
+    <section id="simulator" class="spec-section border-b-0">
+        <div class="kicker kicker-accent">Section 05</div>
+        <h2 class="font-serif text-[26px] sm:text-[31px] font-medium tracking-tight text-ink-primary mt-1.5 mb-2">
+            Interactive IEEE Sub-Band Evaluation Simulator
+        </h2>
+        <p class="text-[14.5px] text-ink-secondary leading-relaxed max-w-3xl mb-6">
+            Inject synthetic shifts into the LF, MF, and HF sub-bands to inspect live Bode curve deviations, real-time Pearson CCF, maximum $\Delta\text{dB}$, and the resulting IEEE C57.149 tier classification.
+        </p>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-            <!-- Controls -->
-            <div class="space-y-5">
-                <div>
-                    <div class="flex items-center justify-between text-xs font-mono mb-2">
-                        <span class="text-ink-secondary">Sub-band Correlation Coefficient (CCF)</span>
-                        <span id="simCorrVal" class="font-bold text-ink-primary text-sm">0.88</span>
+        <div class="vb-surface p-5 sm:p-6 min-w-0">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 pb-6 border-b border-border-subtle items-start">
+                <div class="lg:col-span-7 space-y-4">
+                    <div>
+                        <div class="flex justify-between font-mono text-[11.5px] mb-1.5">
+                            <span class="text-ink-secondary">LF Core Shift (&Delta;L<sub>m</sub>, &lt; 2 kHz)</span>
+                            <strong id="lfVal" class="text-ink-primary font-mono-num">0.0 dB</strong>
+                        </div>
+                        <input type="range" id="lfSlider" class="vb-range" min="-18" max="18" step="0.5" value="0" oninput="updateSimulator()">
+                        <div class="flex justify-between font-mono text-[10px] text-ink-muted mt-1"><span>&minus;18 dB</span><span>0 dB</span><span>+18 dB</span></div>
                     </div>
-                    <input type="range" id="simCorr" min="0.50" max="1.00" step="0.01" value="0.88" 
-                           oninput="updateSimulator()" class="w-full accent-terracotta cursor-pointer">
-                    <div class="flex justify-between text-[10px] font-mono text-ink-muted mt-1">
-                        <span>0.50 (&lt;0.80 Critical)</span>
-                        <span>0.80 (Danger)</span>
-                        <span>0.90 (Warning)</span>
-                        <span>0.98 (Healthy)</span>
+                    <div>
+                        <div class="flex justify-between font-mono text-[11.5px] mb-1.5">
+                            <span class="text-ink-secondary">MF Winding Shift (&Delta;L<sub>s</sub> / &Delta;C<sub>s</sub>, 2–100 kHz)</span>
+                            <strong id="mfVal" class="text-ink-primary font-mono-num">&minus;16.0 dB</strong>
+                        </div>
+                        <input type="range" id="mfSlider" class="vb-range" min="-28" max="28" step="0.5" value="-16" oninput="updateSimulator()">
+                        <div class="flex justify-between font-mono text-[10px] text-ink-muted mt-1"><span>&minus;28 dB</span><span>0 dB</span><span>+28 dB</span></div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between font-mono text-[11.5px] mb-1.5">
+                            <span class="text-ink-secondary">HF Lead Attenuation (&gt; 100 kHz)</span>
+                            <strong id="hfVal" class="text-ink-primary font-mono-num">0.0 dB</strong>
+                        </div>
+                        <input type="range" id="hfSlider" class="vb-range" min="-12" max="12" step="0.5" value="0" oninput="updateSimulator()">
+                        <div class="flex justify-between font-mono text-[10px] text-ink-muted mt-1"><span>&minus;12 dB</span><span>0 dB</span><span>+12 dB</span></div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onclick="applySimPreset(0, 0, 0)" class="vb-btn vb-btn-sm">Healthy</button>
+                        <button type="button" onclick="applySimPreset(-14, 0, 0)" class="vb-btn vb-btn-sm">Core Shift</button>
+                        <button type="button" onclick="applySimPreset(-4, -22, 0)" class="vb-btn vb-btn-sm">Winding Buckling</button>
+                        <button type="button" onclick="applySimPreset(0, -16, 0)" class="vb-btn vb-btn-sm">Reset</button>
                     </div>
                 </div>
 
-                <div>
-                    <div class="flex items-center justify-between text-xs font-mono mb-2">
-                        <span class="text-ink-secondary">Maximum Magnitude Deviation ($\Delta\text{dB}$)</span>
-                        <span id="simShiftVal" class="font-bold text-ink-primary text-sm">6.5 dB</span>
+                <div class="lg:col-span-5 bg-surface-inset border border-border-subtle rounded p-5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="kicker">Evaluated Diagnosis</span>
+                        <span id="simStatusPill" class="px-2 py-0.5 rounded-sm text-[10.5px] font-mono font-semibold bg-terracotta-tint text-terracotta border border-terracotta-border">DANGER</span>
                     </div>
-                    <input type="range" id="simShift" min="0" max="25" step="0.5" value="6.5" 
-                           oninput="updateSimulator()" class="w-full accent-terracotta cursor-pointer">
-                    <div class="flex justify-between text-[10px] font-mono text-ink-muted mt-1">
-                        <span>0 dB (Exact Match)</span>
-                        <span>10 dB</span>
-                        <span>25 dB (High Outage Risk)</span>
+                    <div class="grid grid-cols-3 gap-3 py-3 my-3 border-t border-b border-border-subtle font-mono">
+                        <div>
+                            <div id="simCcfVal" class="text-lg font-semibold text-ink-primary font-mono-num">—</div>
+                            <div class="text-[9.5px] uppercase tracking-wider text-ink-muted">Worst CCF</div>
+                        </div>
+                        <div>
+                            <div id="simMaxDevVal" class="text-lg font-semibold text-ink-primary font-mono-num">—</div>
+                            <div class="text-[9.5px] uppercase tracking-wider text-ink-muted">Max |&Delta;dB|</div>
+                        </div>
+                        <div>
+                            <div id="simBandVal" class="text-lg font-semibold text-ink-primary">—</div>
+                            <div class="text-[9.5px] uppercase tracking-wider text-ink-muted">Dominant</div>
+                        </div>
+                    </div>
+                    <div id="simCondition" class="font-serif text-[18px] font-medium text-ink-primary mb-1">—</div>
+                    <p id="simRecommendation" class="text-[12.5px] text-ink-secondary leading-relaxed">—</p>
+                </div>
+            </div>
+
+            <!-- Responsive Horizontal-Scroll Simulated Bode Plot -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-5 pb-2.5">
+                <span class="kicker text-ink-primary font-semibold">SIMULATED BODE MAGNITUDE &middot; 20 log&#8321;&#8320;(V<sub>out</sub> / V<sub>in</sub>)</span>
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="inline-flex flex-wrap gap-1.5">
+                        <button type="button" class="series-toggle active" data-series="baseline" onclick="toggleSimSeries(0, this)">
+                            <span class="w-2.5 h-0.5 bg-sage inline-block"></span>Baseline
+                        </button>
+                        <button type="button" class="series-toggle active" data-series="test" onclick="toggleSimSeries(1, this)">
+                            <span class="w-2.5 h-0.5 bg-terracotta inline-block"></span>Simulated
+                        </button>
+                        <button type="button" class="series-toggle active" data-series="delta" onclick="toggleSimSeries(2, this)">
+                            <span class="w-2.5 h-0.5 bg-ochre inline-block"></span>|&Delta;dB|
+                        </button>
+                    </div>
+                    <div class="inline-flex border border-border-subtle rounded bg-canvas-warm overflow-hidden">
+                        <button type="button" class="seg-btn active" onclick="setSimZoom('full', this)">ALL</button>
+                        <button type="button" class="seg-btn" onclick="setSimZoom('low', this)">LF</button>
+                        <button type="button" class="seg-btn" onclick="setSimZoom('mid', this)">MF</button>
+                        <button type="button" class="seg-btn" onclick="setSimZoom('high', this)">HF</button>
                     </div>
                 </div>
             </div>
 
-            <!-- Dynamic Result Card -->
-            <div class="bg-canvas-warm p-6 rounded-xl border border-border-subtle space-y-4">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-mono text-ink-muted uppercase">Evaluated Diagnosis</span>
-                    <span id="simStatusPill" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-terracotta-tint text-terracotta border border-terracotta-border">
-                        DANGER
-                    </span>
+            <div class="px-3 py-2 mb-3 bg-surface-inset border-t border-b border-border-subtle flex flex-wrap items-center justify-between gap-3 font-mono text-[11.5px] text-ink-muted">
+                <div class="flex flex-wrap items-center gap-4">
+                    <span>FREQ: <strong id="simHudFreq" class="text-ink-primary">Hover over plot</strong></span>
+                    <span>BASELINE: <strong id="simHudBase" class="text-sage">—</strong></span>
+                    <span>SIMULATED: <strong id="simHudTest" class="text-terracotta">—</strong></span>
                 </div>
+                <span>|&Delta;dB|: <strong id="simHudDelta" class="text-ochre">—</strong></span>
+            </div>
 
-                <div class="space-y-1">
-                    <div class="text-[10px] font-mono text-ink-muted uppercase">Physical Condition</div>
-                    <div id="simCondition" class="font-serif font-semibold text-lg text-ink-primary">
-                        Significant Sub-Band Spectral Deviation
-                    </div>
-                </div>
-
-                <div class="space-y-1">
-                    <div class="text-[10px] font-mono text-ink-muted uppercase">Utility Recommendation</div>
-                    <p id="simRecommendation" class="text-xs text-ink-secondary font-sans leading-relaxed">
-                        Significant frequency response shift detected (0.80 &le; CCF &lt; 0.90). Schedule internal inspection of windings and diagnostic follow-up.
-                    </p>
+            <div class="bode-scroll">
+                <div class="bode-canvas-wrap" style="height: 310px;">
+                    <canvas id="simBodeChart"></canvas>
                 </div>
             </div>
         </div>
     </section>
-
 </div>
-
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-    function updateSimulator() {
-        const corr = parseFloat(document.getElementById('simCorr').value);
-        const shift = parseFloat(document.getElementById('simShift').value);
-
-        document.getElementById('simCorrVal').textContent = corr.toFixed(2);
-        document.getElementById('simShiftVal').textContent = shift.toFixed(1) + ' dB';
-
-        const pill = document.getElementById('simStatusPill');
-        const condition = document.getElementById('simCondition');
-        const rec = document.getElementById('simRecommendation');
-
-        if (corr >= 0.98) {
-            pill.className = "px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-sage-tint text-sage border border-sage-border";
-            pill.textContent = "HEALTHY";
-            condition.textContent = "Nominal Baseline Compliance";
-            rec.textContent = "Signature fully verified against baseline (CCF ≥ 0.98). Standard routine surveillance cycle recommended.";
-        } else if (corr >= 0.90) {
-            pill.className = "px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-ochre-tint text-ochre border border-ochre-border";
-            pill.textContent = "WARNING";
-            condition.textContent = "Minor Sub-Band Spectral Drift";
-            rec.textContent = "Minor deviation detected (0.90 ≤ CCF < 0.98). Schedule a DGA (Dissolved Gas Analysis) to confirm internal state.";
-        } else if (corr >= 0.80) {
-            pill.className = "px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-terracotta-tint text-terracotta border border-terracotta-border";
-            pill.textContent = "DANGER";
-            condition.textContent = "Significant Sub-Band Spectral Deviation";
-            rec.textContent = "Significant frequency response shift detected (0.80 ≤ CCF < 0.90). Schedule internal inspection of windings and diagnostic follow-up.";
-        } else {
-            pill.className = "px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-crimson-tint text-crimson border border-crimson-border";
-            pill.textContent = "CRITICAL";
-            condition.textContent = "Severe Winding / Core Mechanical Deformation";
-            rec.textContent = "Severe frequency response shift (CCF < 0.80). Immediate apparatus detanking and internal winding clamp inspection recommended before re-energization.";
+    function initMath() {
+        if (typeof renderMathInElement === 'function') {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\(', right: '\\)', display: false },
+                    { left: '\\[', right: '\\]', display: true }
+                ],
+                throwOnError: false
+            });
         }
     }
+    document.addEventListener("DOMContentLoaded", initMath);
+    window.addEventListener("load", initMath);
+
+    document.querySelectorAll('.index-link').forEach(function(link) {
+        link.addEventListener('click', function() {
+            document.querySelectorAll('.index-link').forEach(function(x) { x.classList.remove('active'); });
+            link.classList.add('active');
+        });
+    });
+
+    // Synthetic canonical SFRA baseline curve across 180 log-spaced points (20 Hz - 1 MHz)
+    const simFreq = [];
+    const simBase = [];
+    for (let i = 0; i < 180; i++) {
+        const logF = Math.log10(20) + (i / 179) * (Math.log10(1000000) - Math.log10(20));
+        const f = Math.pow(10, logF);
+        simFreq.push(f);
+        const rolloff = -24 - 11.2 * (logF - Math.log10(20)) * 0.85;
+        const n1 = -26 * Math.exp(-Math.pow((logF - Math.log10(500)) / 0.11, 2));
+        const n2 = -36 * Math.exp(-Math.pow((logF - Math.log10(10000)) / 0.12, 2));
+        const n3 = -28 * Math.exp(-Math.pow((logF - Math.log10(200000)) / 0.10, 2));
+        simBase.push(Number((rolloff + n1 + n2 + n3).toFixed(2)));
+    }
+
+    function fmtHz(val) {
+        if (val == null || Number.isNaN(Number(val))) return '—';
+        const f = Number(val);
+        if (f >= 1000000) return (f / 1000000).toFixed(2) + ' MHz';
+        if (f >= 1000) return (f / 1000).toFixed(1) + ' kHz';
+        return f.toFixed(0) + ' Hz';
+    }
+
+    function pearson(xs, ys) {
+        const n = xs.length;
+        if (n < 2) return null;
+        const mx = xs.reduce((a, b) => a + b, 0) / n;
+        const my = ys.reduce((a, b) => a + b, 0) / n;
+        let num = 0, dx = 0, dy = 0;
+        for (let i = 0; i < n; i++) {
+            const vx = xs[i] - mx, vy = ys[i] - my;
+            num += vx * vy;
+            dx += vx * vx;
+            dy += vy * vy;
+        }
+        return (dx === 0 || dy === 0) ? 1 : num / Math.sqrt(dx * dy);
+    }
+
+    function getThemeChartPalette() {
+        const s = getComputedStyle(document.documentElement);
+        return {
+            grid: s.getPropertyValue('--grid-line').trim() || '#ECEBE6',
+            text: s.getPropertyValue('--ink-muted').trim() || '#76756F',
+            title: s.getPropertyValue('--ink-secondary').trim() || '#52524E',
+            tipBg: s.getPropertyValue('--tip-bg').trim() || '#141413',
+            tipText: s.getPropertyValue('--tip-text').trim() || '#F7F7F5',
+            tipBorder: s.getPropertyValue('--tip-border').trim() || '#2B2B27',
+            sage: s.getPropertyValue('--sage').trim() || '#1E6042',
+            accent: s.getPropertyValue('--terracotta').trim() || '#C45D3E',
+            amber: s.getPropertyValue('--ochre').trim() || '#9C5700',
+            zoneMf: s.getPropertyValue('--zone-mf').trim() || 'rgba(20,20,19,0.025)',
+            marker: s.getPropertyValue('--grid-major').trim() || '#DEDCD5',
+        };
+    }
+
+    const subbandZonePlugin = {
+        id: 'subbandZones',
+        beforeDraw(chart) {
+            const { ctx, chartArea, scales } = chart;
+            if (!chartArea || !scales.x) return;
+            const pal = getThemeChartPalette();
+            const xScale = scales.x;
+            const x2k = xScale.getPixelForValue(2000);
+            const x100k = xScale.getPixelForValue(100000);
+            ctx.save();
+            const mfLeft = Math.max(chartArea.left, x2k);
+            const mfRight = Math.min(chartArea.right, x100k);
+            if (mfRight > mfLeft) {
+                ctx.fillStyle = pal.zoneMf;
+                ctx.fillRect(mfLeft, chartArea.top, mfRight - mfLeft, chartArea.bottom - chartArea.top);
+            }
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = pal.marker;
+            ctx.lineWidth = 1.1;
+            ctx.font = '500 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = pal.text;
+            [2000, 100000].forEach(freq => {
+                const px = xScale.getPixelForValue(freq);
+                if (px >= chartArea.left && px <= chartArea.right) {
+                    ctx.beginPath();
+                    ctx.moveTo(px, chartArea.top);
+                    ctx.lineTo(px, chartArea.bottom);
+                    ctx.stroke();
+                    ctx.fillText(freq === 2000 ? '2 kHz' : '100 kHz', px, chartArea.top - 7);
+                }
+            });
+            ctx.restore();
+        }
+    };
+
+    let simChart = null;
+
+    function computeSimulated(lf, mf, hf) {
+        return simBase.map((v, i) => {
+            const logF = Math.log10(simFreq[i]);
+            const wLf = Math.exp(-Math.pow((logF - 2.3) / 0.55, 2));
+            const wMf = Math.exp(-Math.pow((logF - 4.15) / 0.45, 2));
+            const wHf = Math.exp(-Math.pow((logF - 5.55) / 0.40, 2));
+            return Number((v + lf * wLf + mf * wMf + hf * wHf).toFixed(2));
+        });
+    }
+
+    function updateSimulator() {
+        const lf = parseFloat(document.getElementById('lfSlider').value);
+        const mf = parseFloat(document.getElementById('mfSlider').value);
+        const hf = parseFloat(document.getElementById('hfSlider').value);
+        document.getElementById('lfVal').textContent = (lf > 0 ? '+' : '') + lf.toFixed(1) + ' dB';
+        document.getElementById('mfVal').textContent = (mf > 0 ? '+' : '') + mf.toFixed(1) + ' dB';
+        document.getElementById('hfVal').textContent = (hf > 0 ? '+' : '') + hf.toFixed(1) + ' dB';
+
+        const simTest = computeSimulated(lf, mf, hf);
+        const simDelta = simTest.map((v, i) => Number(Math.abs(v - simBase[i]).toFixed(2)));
+
+        const bands = [
+            { name: 'LF', fn: f => f < 2000 },
+            { name: 'MF', fn: f => f >= 2000 && f <= 100000 },
+            { name: 'HF', fn: f => f > 100000 },
+        ];
+        let worst = { name: '—', ccf: 1, maxDev: 0 };
+        bands.forEach(b => {
+            const xs = [], ys = [];
+            let maxD = 0;
+            for (let i = 0; i < simFreq.length; i++) {
+                if (!b.fn(simFreq[i])) continue;
+                xs.push(simBase[i]);
+                ys.push(simTest[i]);
+                maxD = Math.max(maxD, simDelta[i]);
+            }
+            const ccf = pearson(xs, ys);
+            if (ccf != null && (ccf < worst.ccf || (ccf === worst.ccf && maxD > worst.maxDev))) {
+                worst = { name: b.name, ccf, maxDev: maxD };
+            }
+        });
+
+        const pill = document.getElementById('simStatusPill');
+        const cond = document.getElementById('simCondition');
+        const rec = document.getElementById('simRecommendation');
+        if (worst.ccf >= 0.98) {
+            pill.textContent = 'HEALTHY';
+            pill.className = 'px-2 py-0.5 rounded-sm text-[10.5px] font-mono font-semibold bg-sage-tint text-sage border border-sage-border';
+            cond.textContent = 'Normal Winding & Core Geometry';
+            rec.textContent = 'Traces match the Healthy Baseline (CCF ≥ 0.98). Continue routine scheduled SFRA surveillance.';
+        } else if (worst.ccf >= 0.90) {
+            pill.textContent = 'WARNING';
+            pill.className = 'px-2 py-0.5 rounded-sm text-[10.5px] font-mono font-semibold bg-ochre-tint text-ochre border border-ochre-border';
+            cond.textContent = 'Minor Spectral Shift Detected';
+            rec.textContent = 'Resonance drift inside Warning tier (0.90 ≤ CCF < 0.98). Verify test lead earthing and trend next outage.';
+        } else if (worst.ccf >= 0.80) {
+            pill.textContent = 'DANGER';
+            pill.className = 'px-2 py-0.5 rounded-sm text-[10.5px] font-mono font-semibold bg-terracotta-tint text-terracotta border border-terracotta-border';
+            cond.textContent = 'Significant Sub-Band Spectral Deviation';
+            rec.textContent = 'Correlation sits inside the Danger tier (0.80 ≤ CCF < 0.90). Schedule repeat sweep and internal winding inspection.';
+        } else {
+            pill.textContent = 'CRITICAL';
+            pill.className = 'px-2 py-0.5 rounded-sm text-[10.5px] font-mono font-semibold bg-crimson-tint text-crimson border border-crimson-border';
+            cond.textContent = 'Severe Structural Resonance Shift';
+            rec.textContent = 'Sub-band correlation dropped below 0.80. De-energize and perform internal inspection prior to service.';
+        }
+
+        document.getElementById('simCcfVal').textContent = worst.ccf.toFixed(4);
+        document.getElementById('simMaxDevVal').textContent = worst.maxDev.toFixed(1) + ' dB';
+        document.getElementById('simBandVal').textContent = worst.maxDev < 0.5 ? '—' : worst.name;
+
+        if (simChart) {
+            simChart.data.datasets[1].data = simTest;
+            simChart.data.datasets[2].data = simDelta;
+            simChart.update('none');
+        }
+    }
+
+    function applySimPreset(lf, mf, hf) {
+        document.getElementById('lfSlider').value = lf;
+        document.getElementById('mfSlider').value = mf;
+        document.getElementById('hfSlider').value = hf;
+        updateSimulator();
+    }
+
+    function toggleSimSeries(idx, btn) {
+        if (!simChart) return;
+        const meta = simChart.getDatasetMeta(idx);
+        meta.hidden = !meta.hidden;
+        btn.classList.toggle('active', !meta.hidden);
+        simChart.update();
+    }
+
+    function setSimZoom(band, btn) {
+        if (!simChart) return;
+        btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (band === 'low') { simChart.options.scales.x.min = 20; simChart.options.scales.x.max = 2000; }
+        else if (band === 'mid') { simChart.options.scales.x.min = 2000; simChart.options.scales.x.max = 100000; }
+        else if (band === 'high') { simChart.options.scales.x.min = 100000; simChart.options.scales.x.max = 1000000; }
+        else { simChart.options.scales.x.min = 20; simChart.options.scales.x.max = 1000000; }
+        simChart.update();
+    }
+
+    window.syncChartTheme = function() {
+        if (!simChart) return;
+        const pal = getThemeChartPalette();
+        simChart.data.datasets[0].borderColor = pal.sage;
+        simChart.data.datasets[1].borderColor = pal.accent;
+        simChart.data.datasets[2].borderColor = pal.amber;
+        simChart.options.scales.x.grid.color = pal.grid;
+        simChart.options.scales.x.ticks.color = pal.text;
+        simChart.options.scales.y.grid.color = pal.grid;
+        simChart.options.scales.y.ticks.color = pal.text;
+        simChart.options.plugins.tooltip.backgroundColor = pal.tipBg;
+        simChart.options.plugins.tooltip.titleColor = pal.tipText;
+        simChart.options.plugins.tooltip.bodyColor = pal.tipText;
+        simChart.options.plugins.tooltip.borderColor = pal.tipBorder;
+        simChart.update('none');
+    };
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const ctx = document.getElementById('simBodeChart');
+        if (!ctx) return;
+        const pal = getThemeChartPalette();
+        const initTest = computeSimulated(0, -16, 0);
+        const initDelta = initTest.map((v, i) => Number(Math.abs(v - simBase[i]).toFixed(2)));
+        simChart = new Chart(ctx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: simFreq,
+                datasets: [
+                    { label: 'Healthy Baseline', data: simBase, borderColor: pal.sage, borderWidth: 2, borderDash: [5, 3], pointRadius: 0, pointHoverRadius: 5, tension: 0.2 },
+                    { label: 'Simulated Sweep', data: initTest, borderColor: pal.accent, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.2 },
+                    { label: '|ΔdB|', data: initDelta, borderColor: pal.amber, borderWidth: 1.8, pointRadius: 0, pointHoverRadius: 5, tension: 0.2 }
+                ]
+            },
+            plugins: [subbandZonePlugin],
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { top: 20 } },
+                interaction: { mode: 'index', intersect: false },
+                onHover: (e, els) => {
+                    if (!els || !els.length) return;
+                    const idx = els[0].index;
+                    document.getElementById('simHudFreq').textContent = fmtHz(simFreq[idx]);
+                    document.getElementById('simHudBase').textContent = simBase[idx].toFixed(2) + ' dB';
+                    const t = simChart.data.datasets[1].data[idx];
+                    document.getElementById('simHudTest').textContent = t != null ? Number(t).toFixed(2) + ' dB' : '—';
+                    document.getElementById('simHudDelta').textContent = t != null ? Math.abs(t - simBase[idx]).toFixed(2) + ' dB' : '—';
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: pal.tipBg,
+                        titleColor: pal.tipText,
+                        bodyColor: pal.tipText,
+                        borderColor: pal.tipBorder,
+                        borderWidth: 1,
+                        padding: 10,
+                        titleFont: { family: 'JetBrains Mono', size: 11 },
+                        bodyFont: { family: 'JetBrains Mono', size: 11 },
+                        callbacks: {
+                            title: items => fmtHz(items[0]?.parsed?.x ?? simFreq[items[0]?.dataIndex]),
+                            label: item => {
+                                const y = item.parsed?.y;
+                                return y != null ? ` ${item.dataset.label}: ${Number(y).toFixed(2)} dB` : ` ${item.dataset.label}: —`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        type: 'logarithmic',
+                        min: 20,
+                        max: 1000000,
+                        grid: { color: pal.grid },
+                        ticks: {
+                            color: pal.text,
+                            font: { family: 'JetBrains Mono', size: 10 },
+                            callback: v => [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000].includes(v) ? (v >= 1000000 ? '1 MHz' : v >= 1000 ? (v / 1000) + ' kHz' : v + ' Hz') : null
+                        }
+                    },
+                    y: {
+                        grid: { color: pal.grid },
+                        ticks: {
+                            color: pal.text,
+                            font: { family: 'JetBrains Mono', size: 10 },
+                            callback: v => v + ' dB'
+                        }
+                    }
+                }
+            }
+        });
+        updateSimulator();
+    });
 </script>
 {% endblock %}

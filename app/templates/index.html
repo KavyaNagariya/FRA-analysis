@@ -5,20 +5,83 @@
 {% block extra_head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-    .workbench-card {
-        background-color: var(--surface);
+    .kpi-strip {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-bottom: 1px solid var(--border-subtle);
+    }
+    .kpi-cell {
+        padding: 18px 22px 16px 0;
+        border-right: 1px solid var(--border-subtle);
+        min-width: 0;
+    }
+    .kpi-cell + .kpi-cell { padding-left: 22px; }
+    .kpi-cell:last-child { border-right: none; }
+    .subband-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        background: var(--surface);
         border: 1px solid var(--border-subtle);
-        border-radius: 12px;
-        box-shadow: var(--shadow-soft-card);
+        border-radius: 4px;
     }
-    .dropzone-workbench {
+    .subband-cell {
+        padding: 16px 20px;
+        border-right: 1px solid var(--border-subtle);
+        min-width: 0;
+    }
+    .subband-cell:last-child { border-right: none; }
+    .series-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        padding: 0 9px;
+        border-radius: 3px;
+        border: 1px solid var(--border-subtle);
+        background: var(--canvas-warm);
+        color: var(--ink-muted);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.12s ease;
+    }
+    .series-toggle.active[data-series="baseline"] { color: var(--sage); background: var(--sage-tint); border-color: var(--sage-border); }
+    .series-toggle.active[data-series="test"] { color: var(--terracotta); background: var(--terracotta-tint); border-color: var(--terracotta-border); }
+    .series-toggle.active[data-series="delta"] { color: var(--ochre); background: var(--ochre-tint); border-color: var(--ochre-border); }
+    .seg-btn {
+        border: none;
+        background: transparent;
+        color: var(--ink-secondary);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 500;
+        padding: 5px 10px;
+        cursor: pointer;
+        border-right: 1px solid var(--border-subtle);
+        white-space: nowrap;
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn.active { background: var(--surface); color: var(--ink-primary); font-weight: 600; }
+    .dropzone-vb {
         border: 1.5px dashed var(--border-medium);
-        background-color: var(--canvas-warm);
-        transition: all 0.2s ease;
+        background: var(--surface);
+        border-radius: 4px;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
     }
-    .dropzone-workbench:hover, .dropzone-workbench.drag-over {
+    .dropzone-vb:hover, .dropzone-vb.drag-over {
         border-color: var(--terracotta);
-        background-color: var(--terracotta-tint);
+        background: var(--terracotta-tint);
+    }
+    @media (max-width: 960px) {
+        .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .kpi-cell { border-bottom: 1px solid var(--border-subtle); padding: 14px 12px 12px 0; }
+        .kpi-cell + .kpi-cell { padding-left: 0; }
+        .kpi-cell:nth-child(2n) { border-right: none; padding-left: 16px; }
+        .kpi-cell:nth-child(n+3) { border-bottom: none; }
+        .subband-strip { grid-template-columns: 1fr; }
+        .subband-cell { border-right: none; border-bottom: 1px solid var(--border-subtle); }
+        .subband-cell:last-child { border-bottom: none; }
     }
 </style>
 {% endblock %}
@@ -28,17 +91,17 @@
 
 {% if status %}
 {# ═══════════════════════════════════════════════════════════════════ #}
-{# ACTIVE TELEMETRY STATE — SFRA Diagnostic Console                   #}
+{# ACTIVE TELEMETRY STATE — Variant B Swiss Oscilloscope Console       #}
 {# ═══════════════════════════════════════════════════════════════════ #}
 {% set st = status_style(status) %}
 {% set safe_conf = confidence if (confidence is defined and confidence is not none) else 0 %}
 {% set clamped_conf = [0, [100, safe_conf]|min]|max %}
 
-<div class="space-y-6">
+<div class="space-y-5">
 
     {% if warnings %}
-    <div class="bg-ochre-tint border border-ochre-border text-ochre rounded-xl p-4 space-y-1.5" role="status">
-        <div class="flex items-center gap-2 font-mono text-xs font-semibold uppercase">
+    <div class="bg-ochre-tint border border-ochre-border text-ochre rounded p-3.5 space-y-1.5" role="status">
+        <div class="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider">
             <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
             <span>Diagnostic Warnings ({{ warnings | length }})</span>
         </div>
@@ -51,12 +114,12 @@
     {% endif %}
 
     {% if upload_runs and upload_runs | length > 1 %}
-    <div class="workbench-card p-4 space-y-3" aria-label="Uploaded sweep runs">
+    <div class="vb-surface p-3.5 space-y-2.5" aria-label="Uploaded sweep runs">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 font-mono text-xs font-semibold uppercase text-ink-muted">
-                <i data-lucide="layers" class="w-4 h-4 text-terracotta"></i>
-                <span>Multi-Sweep Upload Runs ({{ upload_runs | length }})</span>
-            </div>
+            <span class="kicker inline-flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-3.5 h-3.5 text-terracotta"></i>
+                Multi-Sweep Upload Runs ({{ upload_runs | length }})
+            </span>
             <span class="text-[11px] font-mono text-ink-muted">Showing worst status (earliest sweep on tie)</span>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -64,11 +127,11 @@
             {% set r_style = status_style(run_item.status) %}
             {% set is_active = (active_run_id is defined and active_run_id == run_item.id) %}
             <a href="/inspect/{{ run_item.id }}"
-               class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-mono transition {{ 'ring-2 ring-terracotta/40 border-terracotta bg-terracotta-tint/30 text-ink-primary' if is_active else 'border-border-subtle bg-canvas-warm text-ink-secondary hover:text-ink-primary hover:border-border-medium' }}">
-                <span class="w-2 h-2 rounded-full {{ r_style.dot }}"></span>
-                <span class="font-semibold">#{{ run_item.id }}</span>
+               class="inline-flex items-center gap-2 px-2.5 py-1 rounded-sm border text-xs font-mono transition {{ 'border-ink-primary bg-canvas-subtle text-ink-primary font-semibold' if is_active else 'border-border-subtle bg-canvas-warm text-ink-secondary hover:text-ink-primary hover:border-border-medium' }}">
+                <span class="w-1.5 h-1.5 rounded-full {{ r_style.dot }}"></span>
+                <span>#{{ run_item.id }}</span>
                 <span>{{ run_item.asset_id }}</span>
-                <span class="px-1.5 py-0.5 rounded-full text-[10px] border {{ r_style.badge }}">{{ run_item.status | upper }}</span>
+                <span class="px-1.5 py-0.5 rounded-sm text-[10px] border {{ r_style.badge }}">{{ run_item.status | upper }}</span>
                 <span class="text-ink-muted font-mono-num">{{ '%.1f'|format(run_item.composite_score) }}</span>
             </a>
             {% endfor %}
@@ -76,390 +139,198 @@
     </div>
     {% endif %}
 
-    <!-- SUB-HEADER CONTEXT & RE-SCAN ACTION BAR -->
-    <div class="workbench-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-canvas-subtle border border-border-subtle flex items-center justify-center text-terracotta shrink-0">
-                <i data-lucide="activity" class="w-5 h-5"></i>
-            </div>
-            <div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs font-mono font-semibold text-ink-muted uppercase">ASSET:</span>
-                    <h1 class="font-mono text-base sm:text-lg font-bold text-ink-primary">
-                        {{ transformerId }}
-                    </h1>
-                    {% if active_run_id is defined and active_run_id is not none %}
-                    <span class="text-xs font-mono text-ink-muted">#{{ active_run_id }}</span>
-                    {% endif %}
-                    <span class="text-xs text-ink-muted">·</span>
-                    <span class="text-xs text-ink-secondary font-mono">{{ date_now }}</span>
-                </div>
-                <div class="text-xs text-ink-muted mt-0.5 flex flex-wrap items-center gap-2">
-                    <span>IEEE Std C57.149-2012 Sweep Analysis</span>
-                    <span>·</span>
-                    <span class="text-terracotta font-medium">Bode Magnitude Transfer Function</span>
-                </div>
-            </div>
+    <!-- COMPACT SWISS SPEC BAR -->
+    <div class="pb-4 border-b border-border-subtle flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs text-ink-secondary">
+            <h1 class="font-mono text-[15px] font-semibold text-ink-primary">{{ transformerId }}</h1>
+            {% if active_run_id is defined and active_run_id is not none %}
+            <span class="w-px h-3.5 bg-border-medium"></span>
+            <span>RUN #{{ active_run_id }}</span>
+            {% endif %}
+            <span class="w-px h-3.5 bg-border-medium"></span>
+            <span class="inline-flex items-center gap-1.5 font-semibold uppercase {{ st.text }}">
+                <span class="w-2 h-2 rounded-[1.5px] {{ st.dot }}"></span>
+                {{ status | upper }}
+            </span>
+            <span class="w-px h-3.5 bg-border-medium hidden sm:inline-block"></span>
+            <span class="uppercase">{{ fault_type }} ({{ '%.1f'|format(safe_conf) }}%)</span>
+            <span class="text-ink-muted hidden md:inline">&middot; {{ date_now }}</span>
         </div>
 
-        <!-- Quick Re-Upload Strip -->
-        <form action="/analyze" method="POST" enctype="multipart/form-data" class="flex items-center gap-2">
-            <label class="cursor-pointer px-3 py-1.5 bg-canvas-subtle hover:bg-canvas-warm border border-border-medium rounded-lg text-xs font-mono text-ink-secondary hover:text-ink-primary transition flex items-center gap-2">
-                <i data-lucide="upload" class="w-3.5 h-3.5 text-ink-muted"></i>
-                <span id="reUploadLabel" class="truncate max-w-[180px]">Load New Sweep…</span>
-                <input type="file" name="file" accept=".csv,.xlsx" required class="hidden" id="reUploadInput"
-                       onchange="document.getElementById('reUploadLabel').textContent = this.files[0]?.name || 'File Selected'; document.getElementById('reScanSubmitBtn').classList.remove('hidden');">
-            </label>
-            <button type="submit" id="reScanSubmitBtn" class="hidden px-3 py-1.5 btn-primary text-xs font-mono font-medium rounded-lg shadow-soft-xs transition">
-                Run Analysis
-            </button>
-            <a href="/history" class="px-3 py-1.5 bg-surface border border-border-subtle text-xs font-mono text-ink-secondary hover:text-ink-primary rounded-lg transition" title="Audit Trail">
-                Fleet History
+        <div class="flex flex-wrap items-center gap-2">
+            <form action="/analyze" method="POST" enctype="multipart/form-data" class="inline-flex items-center gap-2">
+                <label class="vb-btn vb-btn-sm font-mono cursor-pointer">
+                    <span id="reUploadLabel" class="truncate max-w-[140px]">New Sweep</span>
+                    <input type="file" name="file" accept=".csv,.xlsx" required class="hidden" id="reUploadInput"
+                           onchange="document.getElementById('reUploadLabel').textContent = this.files[0]?.name || 'Selected'; document.getElementById('reScanSubmitBtn').classList.remove('hidden');">
+                </label>
+                <button type="submit" id="reScanSubmitBtn" class="hidden vb-btn vb-btn-sm vb-btn-primary font-mono">
+                    Run
+                </button>
+            </form>
+            <a href="/history" class="vb-btn vb-btn-sm font-mono">Run Ledger</a>
+            {% if active_run_id is defined and active_run_id is not none %}
+            <a href="/reports/{{ active_run_id }}.pdf" class="vb-btn vb-btn-sm vb-btn-primary font-mono">
+                Download PDF
             </a>
-        </form>
+            {% endif %}
+        </div>
     </div>
 
-    <!-- 4-COLUMN METRIC TELEMETRY STRIP -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Metric 1: Native Bandwidth -->
-        <div class="workbench-card p-4">
-            <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted mb-1 flex items-center justify-between">
-                <span>NATIVE BANDWIDTH</span>
-                <i data-lucide="radio" class="w-3.5 h-3.5 text-ink-muted"></i>
+    <!-- 4-CELL HAIRLINE KPI STRIP -->
+    <section class="kpi-strip" aria-label="Diagnostic summary metrics">
+        <div class="kpi-cell">
+            <div class="font-mono text-[28px] font-medium tracking-tight leading-none text-ink-primary font-mono-num">
+                {% if composite_score is defined and composite_score is not none %}{{ '%.1f'|format(composite_score) }}/100{% else %}—{% endif %}
             </div>
-            <div class="text-xl font-mono font-bold text-ink-primary">
-                {% if native_freq_min is defined and native_freq_min is not none and native_freq_max is defined and native_freq_max is not none %}
-                {{ format_freq(native_freq_min) }} – {{ format_freq(native_freq_max) }}
-                {% else %}
-                —
-                {% endif %}
-            </div>
-            <div class="text-[11px] text-ink-muted mt-1 font-mono">
-                {% if native_point_count is defined and native_point_count is not none %}
-                {{ native_point_count }} Native Points
-                {% else %}
-                —
-                {% endif %}
-            </div>
+            <div class="mt-2 font-mono text-[10.5px] uppercase tracking-widest text-ink-muted">Composite Score</div>
         </div>
-
-        <!-- Metric 2: Global Correlation -->
-        <div class="workbench-card p-4">
-            <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted mb-1 flex items-center justify-between">
-                <span>GLOBAL CORRELATION</span>
-                <i data-lucide="git-commit" class="w-3.5 h-3.5 text-ink-muted"></i>
-            </div>
-            <div class="text-xl font-mono font-bold font-mono-num {{ ccf_text_class(corr, status) }}">
+        <div class="kpi-cell">
+            <div class="font-mono text-[28px] font-medium tracking-tight leading-none font-mono-num {{ ccf_text_class(corr, status) }}">
                 {{ '%.4f'|format(corr) if corr is not none else '—' }}
             </div>
-            <div class="text-[11px] text-ink-muted mt-1 font-mono">
-                {% if status == 'Insufficient Data' %}Insufficient Data{% elif corr is none %}—{% elif corr >= 0.98 %}Healthy (&ge;0.98){% elif corr >= 0.90 %}Warning (0.90–0.98){% elif corr >= 0.80 %}Danger (0.80–0.90){% else %}Critical (&lt;0.80){% endif %}
+            <div class="mt-2 font-mono text-[10.5px] uppercase tracking-widest text-ink-muted">
+                Global Correlation &middot;
+                {% if status == 'Insufficient Data' %}Insufficient{% elif corr is none %}—{% elif corr >= 0.98 %}&ge;0.98{% elif corr >= 0.90 %}0.90–0.98{% elif corr >= 0.80 %}0.80–0.90{% else %}&lt;0.80{% endif %}
             </div>
         </div>
-
-        <!-- Metric 3: Maximum Magnitude Deviation (ΔdB) -->
-        <div class="workbench-card p-4">
-            <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted mb-1 flex items-center justify-between">
-                <span>MAX DEVIATION (&Delta;dB)</span>
-                <i data-lucide="trending-up" class="w-3.5 h-3.5 text-ink-muted"></i>
+        <div class="kpi-cell">
+            <div class="font-mono text-[28px] font-medium tracking-tight leading-none font-mono-num {{ st.text }}">
+                {{ '%.2f'|format(shift) if shift is not none else '—' }}<span class="text-sm text-ink-muted ml-1">dB</span>
             </div>
-            <div class="text-xl font-mono font-bold font-mono-num {{ st.text }}">
-                {{ '%.2f'|format(shift) if shift is not none else '—' }} dB
-            </div>
-            <div class="text-[11px] text-ink-muted mt-1 font-mono">Maximum Magnitude Deviation (&Delta;dB)</div>
+            <div class="mt-2 font-mono text-[10.5px] uppercase tracking-widest text-ink-muted">Maximum Magnitude Deviation (&Delta;dB)</div>
         </div>
-
-        <!-- Metric 4: Diagnosis Verdict -->
-        <div class="workbench-card p-4">
-            <div class="text-[11px] font-mono uppercase tracking-wider text-ink-muted mb-1 flex items-center justify-between">
-                <span>DIAGNOSTIC VERDICT</span>
-                <span class="w-2 h-2 rounded-full {{ st.dot }}"></span>
+        <div class="kpi-cell">
+            <div class="font-mono font-medium tracking-tight leading-none text-ink-primary whitespace-nowrap" style="font-size: clamp(19px, 1.9vw, 24px);">
+                {% if native_freq_min is defined and native_freq_min is not none and native_freq_max is defined and native_freq_max is not none %}
+                {{ format_freq(native_freq_min) }} – {{ format_freq(native_freq_max) }}
+                {% else %}—{% endif %}
             </div>
-            <div class="text-xl font-mono font-bold {{ st.text }}">
-                {{ status | upper }}
+            <div class="mt-2.5 font-mono text-[10.5px] uppercase tracking-widest text-ink-muted">
+                {% if native_point_count is defined and native_point_count is not none %}{{ native_point_count }} Native Points{% else %}Bandwidth{% endif %}
             </div>
-            <div class="text-[11px] text-ink-muted mt-1 font-mono truncate">{{ fault_type }}</div>
         </div>
-    </div>
+    </section>
 
-    <!-- MAIN WORKBENCH GRID: BODE PLOT (LEFT) + DIAGNOSTIC ASSESSMENT RAIL (RIGHT) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-        <!-- LEFT COLUMN: INTERACTIVE BODE PLOT & SUB-BAND CARDS (8 COLS) -->
-        <div class="lg:col-span-8 space-y-6">
-
-            <!-- Bode Plot Module -->
-            <div class="workbench-card overflow-hidden">
-                <!-- Toolbar -->
-                <div class="p-4 border-b border-border-subtle flex flex-wrap items-center justify-between gap-3 bg-canvas-warm/50">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="bar-chart-2" class="w-4 h-4 text-terracotta"></i>
-                        <span class="font-serif font-semibold text-sm text-ink-primary">Bode Magnitude Transfer Function</span>
-                        <span class="text-xs font-mono text-ink-muted bg-canvas-subtle px-2 py-0.5 rounded border border-border-subtle hidden sm:inline">
-                            20 log₁₀(<i class="font-serif">V</i><sub>out</sub> / <i class="font-serif">V</i><sub>in</sub>)
-                        </span>
-                    </div>
-
-                    <!-- Band Zoom Buttons -->
-                    <div class="flex items-center gap-1 bg-canvas-subtle p-1 rounded-lg border border-border-subtle text-xs font-mono">
-                        <button type="button" id="btnZoomFull" onclick="setBandZoom('full')" class="px-2.5 py-1 rounded font-medium bg-surface text-ink-primary shadow-soft-xs">FULL</button>
-                        <button type="button" id="btnZoomLow" onclick="setBandZoom('low')" class="px-2 py-1 rounded text-ink-secondary hover:text-ink-primary transition">CORE &lt;2k</button>
-                        <button type="button" id="btnZoomMid" onclick="setBandZoom('mid')" class="px-2 py-1 rounded text-ink-secondary hover:text-ink-primary transition">WINDING 2k-100k</button>
-                        <button type="button" id="btnZoomHigh" onclick="setBandZoom('high')" class="px-2 py-1 rounded text-ink-secondary hover:text-ink-primary transition">LEADS &gt;100k</button>
-                    </div>
-
-                    <!-- Trace Toggles -->
-                    <div class="flex items-center gap-2 text-xs font-mono">
-                        <button type="button" id="toggleBaseline" onclick="toggleTrace(0, this)" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-sage-border bg-sage-tint text-sage font-medium transition">
-                            <span class="w-2.5 h-0.5 bg-sage inline-block"></span> BASELINE
-                        </button>
-                        <button type="button" id="toggleTest" onclick="toggleTrace(1, this)" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-border-medium bg-terracotta-tint text-terracotta font-medium transition">
-                            <span class="w-2.5 h-0.5 bg-terracotta inline-block"></span> TEST SWEEP
-                        </button>
-                        <button type="button" id="toggleDelta" onclick="toggleResidualTrace(this)" class="flex items-center gap-1.5 px-2 py-1 rounded-md border border-border-subtle bg-surface text-ink-muted hover:text-ochre transition">
-                            <span class="w-2.5 h-0.5 bg-ochre inline-block"></span> |&Delta;dB|
-                        </button>
-                    </div>
+    <!-- FULL-WIDTH DOMINANT BODE MAGNITUDE PLOT -->
+    <section class="vb-surface p-4 sm:p-5 overflow-hidden min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <span class="kicker text-ink-primary font-semibold">Bode Magnitude &middot; 20 log&#8321;&#8320;(<i class="font-serif normal-case">V</i><sub>out</sub> / <i class="font-serif normal-case">V</i><sub>in</sub>)</span>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="inline-flex flex-wrap gap-1.5" role="group" aria-label="Toggle plot traces">
+                    <button type="button" id="toggleBaseline" data-series="baseline" onclick="toggleTrace(0, this)" class="series-toggle active">
+                        <span class="w-2.5 h-0.5 bg-sage inline-block"></span>Baseline
+                    </button>
+                    <button type="button" id="toggleTest" data-series="test" onclick="toggleTrace(1, this)" class="series-toggle active">
+                        <span class="w-2.5 h-0.5 bg-terracotta inline-block"></span>Test Sweep
+                    </button>
+                    <button type="button" id="toggleDelta" data-series="delta" onclick="toggleResidualTrace(this)" class="series-toggle active">
+                        <span class="w-2.5 h-0.5 bg-ochre inline-block"></span>|&Delta;dB|
+                    </button>
                 </div>
+                <div class="inline-flex border border-border-subtle rounded bg-canvas-warm overflow-hidden" role="group" aria-label="Frequency band zoom">
+                    <button type="button" id="btnZoomFull" onclick="setBandZoom('full')" class="seg-btn active">ALL</button>
+                    <button type="button" id="btnZoomLow" onclick="setBandZoom('low')" class="seg-btn">LF</button>
+                    <button type="button" id="btnZoomMid" onclick="setBandZoom('mid')" class="seg-btn">MF</button>
+                    <button type="button" id="btnZoomHigh" onclick="setBandZoom('high')" class="seg-btn">HF</button>
+                </div>
+                <button type="button" onclick="replaySweep()" class="series-toggle" style="color:var(--ink-secondary);" title="Replay sweep animation" aria-label="Replay sweep animation">&#8635; Replay</button>
+            </div>
+        </div>
 
-                <!-- Cursor HUD Telemetry Bar -->
-                <div id="plotHud" class="px-4 py-2 bg-canvas-warm border-b border-border-subtle flex flex-wrap items-center justify-between gap-4 font-mono text-xs text-ink-secondary">
-                    <div class="flex items-center gap-4">
-                        <div>
-                            <span class="text-ink-muted uppercase text-[10px]">FREQ:</span>
-                            <span id="hudFreq" class="font-bold text-ink-primary ml-1">Hover over plot</span>
-                        </div>
-                        <div>
-                            <span class="text-ink-muted uppercase text-[10px]">BASELINE:</span>
-                            <span id="hudHealthy" class="font-medium text-sage ml-1">—</span>
-                        </div>
-                        <div>
-                            <span class="text-ink-muted uppercase text-[10px]">TEST:</span>
-                            <span id="hudTest" class="font-medium text-terracotta ml-1">—</span>
-                        </div>
-                    </div>
+        <div id="plotHud" class="px-3 py-2 mb-3 bg-surface-inset border-t border-b border-border-subtle flex flex-wrap items-center justify-between gap-3 font-mono text-[11.5px] text-ink-muted">
+            <div class="flex flex-wrap items-center gap-4">
+                <span>FREQ: <strong id="hudFreq" class="text-ink-primary">Hover over plot</strong></span>
+                <span>BASELINE: <strong id="hudHealthy" class="text-sage">—</strong></span>
+                <span>TEST: <strong id="hudTest" class="text-terracotta">—</strong></span>
+            </div>
+            <span>|&Delta;dB|: <strong id="hudDelta" class="text-ochre">—</strong></span>
+        </div>
+
+        <div class="bode-scroll">
+            <div class="bode-canvas-wrap">
+                <canvas id="workbenchBodeChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3-COLUMN FLAT DIAGNOSTIC SUB-BAND STRIP -->
+    <section class="subband-strip" aria-label="Diagnostic Sub-bands">
+        {% if per_band %}
+            {% for band_name, band in per_band.items() %}
+            {% set b_style = status_style(band.status) %}
+            <div class="subband-cell">
+                <div class="flex items-start justify-between gap-2">
                     <div>
-                        <span class="text-ink-muted uppercase text-[10px]">DELTA:</span>
-                        <span id="hudDelta" class="font-bold text-ink-primary ml-1">—</span>
+                        <div class="font-mono text-xs font-semibold text-ink-primary">{{ band_name }}</div>
+                        <div class="text-[11.5px] font-mono text-ink-muted mt-0.5">{{ band.range or '—' }}</div>
                     </div>
-                </div>
-
-                <!-- Chart Canvas Container -->
-                <div class="p-4 sm:p-6 bg-surface">
-                    <div class="relative h-[420px] w-full">
-                        <canvas id="workbenchBodeChart"></canvas>
-                    </div>
-                </div>
-
-                <!-- Sub-band Region Labels Footnote -->
-                <div class="px-4 py-3 bg-canvas-warm/40 border-t border-border-subtle grid grid-cols-3 gap-2 text-center text-xs font-mono">
-                    <div class="p-2 rounded bg-surface border border-border-subtle">
-                        <span class="text-ink-muted text-[10px] uppercase block">Sub-Band 1</span>
-                        <strong class="text-ink-primary text-xs">Low Core (&lt;2 kHz)</strong>
-                        <div class="text-[10px] text-ink-muted mt-0.5">Core & Grounding</div>
-                    </div>
-                    <div class="p-2 rounded bg-surface border border-border-subtle">
-                        <span class="text-ink-muted text-[10px] uppercase block">Sub-Band 2</span>
-                        <strong class="text-ink-primary text-xs">Mid Winding (2k–100 kHz)</strong>
-                        <div class="text-[10px] text-ink-muted mt-0.5">Axial & Radial Geometry</div>
-                    </div>
-                    <div class="p-2 rounded bg-surface border border-border-subtle">
-                        <span class="text-ink-muted text-[10px] uppercase block">Sub-Band 3</span>
-                        <strong class="text-ink-primary text-xs">High Leads (&gt;100 kHz)</strong>
-                        <div class="text-[10px] text-ink-muted mt-0.5">Bushings & Turret Leads</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- IEEE C57.149 Sub-band Detail Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {% if per_band %}
-                    {% for band_name, band in per_band.items() %}
-                    {% set b_style = status_style(band.status) %}
-                    <div class="workbench-card p-4 space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-mono font-semibold text-ink-muted uppercase">{{ band.range or '—' }}</span>
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border {{ b_style.badge }}">
-                                <span class="w-1.5 h-1.5 rounded-full {{ b_style.dot }}"></span>
-                                {{ band.status | upper }}
-                            </span>
-                        </div>
-                        <h4 class="font-serif font-semibold text-base text-ink-primary">{{ band_name }}</h4>
-                        <div class="pt-2 border-t border-border-subtle grid grid-cols-2 gap-2 text-xs font-mono">
-                            <div>
-                                <div class="text-[10px] text-ink-muted uppercase">CCF</div>
-                                <div class="font-bold font-mono-num {{ ccf_text_class(band.ccf, band.status) }}">
-                                    {{ '%.4f'|format(band.ccf) if band.ccf is not none else '—' }}
-                                </div>
-                            </div>
-                            <div>
-                                <div class="text-[10px] text-ink-muted uppercase">Max Dev (&Delta;dB)</div>
-                                <div class="font-bold font-mono-num text-ink-primary">
-                                    {% if band.max_dev is not none %}{{ '%.2f'|format(band.max_dev) }} dB{% else %}—{% endif %}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                {% else %}
-                    <div class="workbench-card p-4 space-y-2">
-                        <div class="text-[11px] font-mono font-semibold text-ink-muted uppercase">01 // Low Frequency</div>
-                        <h4 class="font-serif font-semibold text-base text-ink-primary">Magnetic Core & Grounding</h4>
-                        <p class="text-xs text-ink-secondary font-sans leading-relaxed">
-                            Evaluates main core leg permeability (<span class="font-mono font-medium"><i>&mu;</i><sub>r</sub></span>), core grounding straps, and magnetizing inductance <span class="font-mono font-medium"><i>L</i><sub>m</sub></span>.
-                        </p>
-                    </div>
-
-                    <div class="workbench-card p-4 space-y-2">
-                        <div class="text-[11px] font-mono font-semibold text-ink-muted uppercase">02 // Mid Frequency</div>
-                        <h4 class="font-serif font-semibold text-base text-ink-primary">Winding Geometry</h4>
-                        <p class="text-xs text-ink-secondary font-sans leading-relaxed">
-                            Evaluates radial hoop stress, axial tilt, and inter-disk coil spacing (<span class="font-mono font-medium"><i>C</i><sub>s</sub>, <i>C</i><sub>g</sub></span>).
-                        </p>
-                    </div>
-
-                    <div class="workbench-card p-4 space-y-2">
-                        <div class="text-[11px] font-mono font-semibold text-ink-muted uppercase">03 // High Frequency</div>
-                        <h4 class="font-serif font-semibold text-base text-ink-primary">Leads & Bushings</h4>
-                        <p class="text-xs text-ink-secondary font-sans leading-relaxed">
-                            Evaluates internal bushing connections, tap changers, and measurement ground braid integrity.
-                        </p>
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-
-        <!-- RIGHT COLUMN: DIAGNOSTIC AUDIT & RECOMMENDATION RAIL (4 COLS) -->
-        <div class="lg:col-span-4 space-y-6">
-
-            <!-- Diagnostic Assessment Card -->
-            <div class="workbench-card p-6 space-y-5">
-                <div class="flex items-center justify-between pb-3 border-b border-border-subtle">
-                    <span class="text-xs font-mono uppercase tracking-wider text-ink-muted font-semibold">Diagnostic Report</span>
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold border {{ st.badge }}">
-                        <span class="w-1.5 h-1.5 rounded-full {{ st.dot }}"></span>
-                        {{ status }}
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[10px] font-mono font-semibold border {{ b_style.badge }} whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full {{ b_style.dot }}"></span>
+                        {{ band.status | upper }}
                     </span>
                 </div>
-
-                <!-- Composite Score & Confidence Gauges -->
-                {% if composite_score is defined and composite_score is not none %}
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between text-xs font-mono">
-                        <span class="text-ink-secondary">Composite Score</span>
-                        <span class="font-bold text-ink-primary font-mono-num">{{ '%.1f'|format(composite_score) }}/100</span>
-                    </div>
-                    <div class="w-full bg-canvas-subtle rounded-full h-2 overflow-hidden border border-border-subtle">
-                        <div class="h-full rounded-full {{ st.bar }}" style="width: {{ [0, [100, composite_score]|min]|max }}%"></div>
-                    </div>
-                </div>
-                {% endif %}
-
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between text-xs font-mono">
-                        <span class="text-ink-secondary">Classification Confidence</span>
-                        <span class="font-bold text-ink-primary font-mono-num">{{ '%.1f'|format(safe_conf) }}%</span>
-                    </div>
-                    <div class="w-full bg-canvas-subtle rounded-full h-2 overflow-hidden border border-border-subtle">
-                        <div class="h-full rounded-full {{ st.bar }}" style="width: {{ clamped_conf }}%"></div>
-                    </div>
-                </div>
-
-                <!-- Detected Fault -->
-                <div class="space-y-1 bg-canvas-warm p-3.5 rounded-lg border border-border-subtle">
-                    <div class="text-[10px] font-mono text-ink-muted uppercase">Detected Condition</div>
-                    <div class="font-serif font-semibold text-lg text-ink-primary">{{ fault_type }}</div>
-                    <div class="text-xs text-ink-secondary mt-1 font-sans">
-                        Spectral response evaluated across IEEE C57.149 sub-bands against the assigned baseline sweep.
-                    </div>
-                </div>
-
-                <!-- Recommended Engineering Action -->
-                <div class="space-y-2">
-                    <div class="text-xs font-mono text-ink-muted uppercase font-semibold flex items-center gap-1.5">
-                        <i data-lucide="clipboard-check" class="w-3.5 h-3.5 text-terracotta"></i>
-                        <span>Engineering Recommendation</span>
-                    </div>
-                    <p class="text-xs text-ink-secondary leading-relaxed font-sans bg-canvas-warm p-3.5 rounded-lg border border-border-subtle">
-                        {{ recommendation }}
-                    </p>
-                </div>
-
-                <!-- Actions: Download Certified PDF -->
-                <div class="pt-2 space-y-2">
-                    {% if active_run_id is defined and active_run_id is not none %}
-                    <a href="/reports/{{ active_run_id }}.pdf" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 btn-primary text-xs font-medium rounded-lg shadow-soft-xs transition font-mono">
-                        <i data-lucide="download" class="w-4 h-4 text-terracotta"></i>
-                        <span>Download Certified IEEE PDF</span>
-                    </a>
-                    {% endif %}
-                    <a href="/history" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-surface text-ink-secondary hover:text-ink-primary border border-border-medium text-xs font-medium rounded-lg hover:bg-canvas-subtle transition font-mono">
-                        <i data-lucide="database" class="w-4 h-4 text-ink-muted"></i>
-                        <span>View Fleet Audit Trail</span>
-                    </a>
+                <div class="mt-3 flex items-center gap-5 font-mono text-xs text-ink-secondary">
+                    <span>CCF <strong class="font-mono-num {{ ccf_text_class(band.ccf, band.status) }}">{{ '%.4f'|format(band.ccf) if band.ccf is not none else '—' }}</strong></span>
+                    <span>&Delta;dB <strong class="font-mono-num text-ink-primary">{% if band.max_dev is not none %}{{ '%.2f'|format(band.max_dev) }}{% else %}—{% endif %}</strong></span>
                 </div>
             </div>
-
-            <!-- Apparatus Metadata Card -->
-            <div class="workbench-card p-5 space-y-3 font-mono text-xs">
-                <div class="font-serif font-semibold text-sm text-ink-primary pb-2 border-b border-border-subtle font-sans">
-                    Apparatus Test Setup
-                </div>
-                <div class="flex items-center justify-between py-1 border-b border-border-subtle">
-                    <span class="text-ink-muted">Asset Identifier:</span>
-                    <span class="font-semibold text-ink-primary">{{ transformerId }}</span>
-                </div>
-                {% if active_run_id is defined and active_run_id is not none %}
-                <div class="flex items-center justify-between py-1 border-b border-border-subtle">
-                    <span class="text-ink-muted">Diagnostic Run ID:</span>
-                    <span class="text-ink-secondary">#{{ active_run_id }}</span>
-                </div>
-                {% endif %}
-                {% if source_filename is defined and source_filename %}
-                <div class="flex items-center justify-between py-1 border-b border-border-subtle gap-2">
-                    <span class="text-ink-muted shrink-0">Source File:</span>
-                    <span class="text-ink-secondary truncate">{{ source_filename }}</span>
-                </div>
-                {% endif %}
-                <div class="flex items-center justify-between py-1 border-b border-border-subtle">
-                    <span class="text-ink-muted">Native Points:</span>
-                    <span class="text-ink-secondary">
-                        {% if native_point_count is defined and native_point_count is not none %}{{ native_point_count }}{% else %}—{% endif %}
-                    </span>
-                </div>
-                <div class="flex items-center justify-between py-1">
-                    <span class="text-ink-muted">Standard Ref:</span>
-                    <span class="text-sage font-medium">IEEE C57.149 / IEC 60076-18</span>
-                </div>
+            {% endfor %}
+        {% else %}
+            <div class="subband-cell">
+                <div class="font-mono text-xs font-semibold text-ink-primary">LF &middot; &lt; 2 kHz</div>
+                <div class="text-xs text-ink-secondary mt-1">Core leg permeability (<span class="font-mono"><i>L</i><sub>m</sub></span>) and grounding straps.</div>
             </div>
+            <div class="subband-cell">
+                <div class="font-mono text-xs font-semibold text-ink-primary">MF &middot; 2–100 kHz</div>
+                <div class="text-xs text-ink-secondary mt-1">Radial hoop stress, axial tilt, and coil spacing (<span class="font-mono"><i>C</i><sub>s</sub>, <i>C</i><sub>g</sub></span>).</div>
+            </div>
+            <div class="subband-cell">
+                <div class="font-mono text-xs font-semibold text-ink-primary">HF &middot; &gt; 100 kHz</div>
+                <div class="text-xs text-ink-secondary mt-1">Bushing connections, tap changers, and lead earthing.</div>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- RECOMMENDED ACTION & APPARATUS SETUP -->
+    <section class="pt-4 border-t border-border-subtle flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
+        <div class="max-w-3xl">
+            <span class="kicker mr-2.5">Recommended Action</span>
+            <span class="font-serif text-[16px] text-ink-primary">{{ recommendation }}</span>
         </div>
-
-    </div>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[11px] text-ink-muted shrink-0">
+            {% if source_filename is defined and source_filename %}
+            <span>Source: <strong class="text-ink-secondary truncate max-w-[180px] inline-block align-bottom">{{ source_filename }}</strong></span>
+            {% endif %}
+            <span>Confidence: <strong class="text-ink-primary font-mono-num">{{ '%.1f'|format(safe_conf) }}%</strong></span>
+            <span>IEEE C57.149 / IEC 60076-18</span>
+        </div>
+    </section>
 
 </div>
 
 {% else %}
 {# ═══════════════════════════════════════════════════════════════════ #}
-{# STANDBY EMPTY STATE — Workbench Ingestion & Live Asset Selection    #}
+{# STANDBY EMPTY STATE — Variant B Asymmetric 2-Column Upload Split    #}
 {# ═══════════════════════════════════════════════════════════════════ #}
 
-<div class="max-w-4xl mx-auto space-y-8 py-6">
+<div class="py-4">
 
     {% if error %}
-    <div class="bg-crimson-tint border border-crimson-border text-crimson rounded-xl p-4 flex items-start gap-3" role="alert">
-        <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
+    <div class="mb-6 bg-crimson-tint border border-crimson-border text-crimson rounded p-4 flex items-start gap-3" role="alert">
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
         <div class="space-y-0.5">
-            <div class="font-mono text-xs font-semibold uppercase">Action Required</div>
+            <div class="font-mono text-[11px] font-semibold uppercase tracking-wider">Action Required</div>
             <div class="text-sm font-sans text-ink-primary">{{ error }}</div>
         </div>
     </div>
     {% endif %}
 
     {% if baseline_confirmation %}
-    <div class="bg-sage-tint border border-sage-border text-sage rounded-xl p-4 flex items-start gap-3" role="status">
-        <i data-lucide="check-circle-2" class="w-5 h-5 shrink-0 mt-0.5"></i>
+    <div class="mb-6 bg-sage-tint border border-sage-border text-sage rounded p-4 flex items-start gap-3" role="status">
+        <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 mt-0.5"></i>
         <div class="space-y-0.5">
-            <div class="font-mono text-xs font-semibold uppercase">Healthy Baseline Assigned</div>
+            <div class="font-mono text-[11px] font-semibold uppercase tracking-wider">Healthy Baseline Assigned</div>
             <div class="text-sm font-sans text-ink-primary">
                 Saved sweep <span class="font-mono font-semibold">#{{ baseline_confirmation.sweep_id }}</span> as the Healthy Baseline for transformer asset <span class="font-mono font-semibold">{{ baseline_confirmation.asset_id }}</span>. No diagnostic run was created.
             </div>
@@ -467,107 +338,105 @@
     </div>
     {% endif %}
 
-    <div class="text-center space-y-3">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface border border-border-subtle text-xs font-mono text-ink-secondary shadow-soft-xs">
-            <span class="w-1.5 h-1.5 rounded-full bg-terracotta"></span>
-            <span>SFRA Diagnostic Workbench</span>
-        </div>
-        <h1 class="font-serif text-3xl sm:text-4xl font-medium text-ink-primary">
-            Ingest Frequency Response Data
+    <div class="pb-7 border-b border-border-subtle">
+        <div class="kicker">02 / Workbench</div>
+        <h1 class="font-serif text-[34px] sm:text-[40px] font-medium tracking-tight text-ink-primary mt-1.5">
+            New Sweep Analysis
         </h1>
-        <p class="text-sm text-ink-secondary max-w-xl mx-auto font-sans leading-relaxed">
-            Upload raw Sweep Frequency Response Analysis curves to perform automated IEEE C57.149 sub-band cross-correlation, Maximum Magnitude Deviation (&Delta;dB) evaluation, and mechanical winding diagnosis.
+        <p class="text-sm text-ink-secondary max-w-2xl mt-1.5">
+            Upload raw CSV or XLSX Sweep Frequency Response Analysis curves (up to 10 MB) for IEEE C57.149 sub-band cross-correlation, Maximum Magnitude Deviation (&Delta;dB), and mechanical fault diagnosis.
         </p>
     </div>
 
-    <!-- Dropzone Card -->
-    <div class="workbench-card p-6 sm:p-10">
-        <form action="/analyze" method="POST" enctype="multipart/form-data" class="space-y-6">
-            <label for="workbenchDropzoneInput" class="dropzone-workbench block p-8 sm:p-12 rounded-xl cursor-pointer text-center group">
-                <input type="file" name="file" id="workbenchDropzoneInput" accept=".csv,.xlsx" required class="hidden"
-                       onchange="document.getElementById('standbyFileName').textContent = this.files[0]?.name || 'File Selected'; document.getElementById('standbySubmitBtn').disabled = false;">
-                
-                <div class="w-14 h-14 rounded-2xl bg-terracotta-tint text-terracotta flex items-center justify-center mx-auto mb-4 group-hover:scale-105 transition shadow-soft-xs">
-                    <i data-lucide="upload-cloud" class="w-7 h-7"></i>
-                </div>
-
-                <div id="standbyFileName" class="text-base font-medium text-ink-primary">
-                    Drop test sweep CSV or XLSX file here, or browse files
-                </div>
-
-                <p class="text-xs text-ink-muted mt-2 max-w-md mx-auto leading-relaxed">
-                    Accepts .csv or .xlsx frequency response files up to 10 MB (Frequency in Hz, Magnitude in dB, optional Phase). Supports Omicron, Doble, and Megger sweep exports.
-                </p>
-            </label>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center bg-canvas-warm p-4 rounded-xl border border-border-subtle">
-                <div class="space-y-1">
-                    <label for="assetIdInput" class="block text-[11px] font-mono uppercase tracking-wider text-ink-muted font-semibold">
-                        Asset ID (Optional)
-                    </label>
-                    <input type="text" id="assetIdInput" name="asset_id" placeholder="e.g. TX-400KV-NORTH-04"
-                           class="w-full px-3 py-2 rounded-lg bg-surface border border-border-medium text-xs font-mono text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-terracotta">
-                </div>
-                <label class="flex items-start gap-2.5 cursor-pointer pt-1 sm:pt-4">
-                    <input type="checkbox" name="is_baseline" value="1"
-                           class="mt-0.5 rounded border-border-medium text-terracotta focus:ring-terracotta">
-                    <span class="text-xs font-sans text-ink-secondary leading-snug">
-                        <strong class="font-mono text-[11px] text-ink-primary uppercase block">Assign as Healthy Baseline</strong>
-                        Store a single-sweep upload as this asset's reference baseline (no diagnostic run created).
-                    </span>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 pt-9 items-start">
+        <!-- Left: Precision Upload Form -->
+        <section class="lg:col-span-7">
+            <form action="/analyze" method="POST" enctype="multipart/form-data" id="standbyUploadForm">
+                <label for="workbenchDropzoneInput" id="standbyDropzone" class="dropzone-vb flex flex-col items-center justify-center text-center min-h-[224px] px-6 py-8 cursor-pointer">
+                    <input type="file" name="file" id="workbenchDropzoneInput" accept=".csv,.xlsx" required class="hidden"
+                           onchange="document.getElementById('standbyFileName').textContent = this.files[0]?.name || 'File Selected'; document.getElementById('standbySubmitBtn').disabled = false;">
+                    <i data-lucide="upload" class="w-6 h-6 text-ink-secondary mb-3"></i>
+                    <div id="standbyFileName" class="text-[15px] font-semibold text-ink-primary">
+                        Drop CSV or XLSX sweep export
+                    </div>
+                    <p class="font-mono text-[11px] text-ink-muted mt-1.5 max-w-md">
+                        20 Hz – 2 MHz &middot; Freq (Hz), Mag (dB), optional Phase &middot; Omicron, Doble &amp; Megger &middot; Max 10 MB
+                    </p>
                 </label>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4 border-b border-border-subtle">
+                    <div>
+                        <label for="assetIdInput" class="text-[13.5px] font-medium text-ink-primary">Asset ID <span class="text-ink-muted font-normal">(optional)</span></label>
+                        <div class="text-xs text-ink-muted mt-0.5">Matches an existing Transformer Asset or registers a new one.</div>
+                    </div>
+                    <input type="text" id="assetIdInput" name="asset_id" placeholder="e.g. TX-400KV-NORTH-04"
+                           class="w-full sm:w-[240px] h-9 px-3 rounded bg-surface border border-border-subtle text-xs font-mono text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-ink-primary">
+                </div>
+
+                <div class="flex items-center justify-between gap-4 py-4 border-b border-border-subtle">
+                    <div>
+                        <label for="isBaselineToggle" class="text-[13.5px] font-medium text-ink-primary cursor-pointer">Assign as Healthy Baseline</label>
+                        <div class="text-xs text-ink-muted mt-0.5">Store single-sweep upload as this asset's reference baseline (no diagnostic run created).</div>
+                    </div>
+                    <label class="vb-switch" aria-label="Assign as Healthy Baseline">
+                        <input type="checkbox" id="isBaselineToggle" name="is_baseline" value="1">
+                        <span class="vb-switch-track"></span>
+                    </label>
+                </div>
+
+                <div class="pt-5">
+                    <button type="submit" id="standbySubmitBtn" disabled class="vb-btn vb-btn-primary w-full h-10 font-medium">
+                        Run Diagnostic Analysis
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Right: Flat Hairline Registered Assets List -->
+        <aside class="lg:col-span-5">
+            <div class="flex items-center justify-between pb-3 border-b border-border-subtle">
+                <span class="kicker">Registered Transformer Assets</span>
+                <span class="font-mono text-[11px] text-ink-muted">{{ fleet_assets | length }}</span>
             </div>
 
-            <button type="submit" id="standbySubmitBtn" disabled class="w-full py-3 btn-primary text-sm font-medium rounded-lg disabled:opacity-40 disabled:cursor-not-allowed transition shadow-soft-xs font-mono">
-                Ingest & Run Diagnostic Analysis
-            </button>
-        </form>
-    </div>
-
-    <!-- DB-Backed Transformer Asset Cards -->
-    <div class="space-y-3">
-        <div class="text-xs font-mono uppercase tracking-wider text-ink-muted font-semibold">
-            Or Inspect Registered Transformer Assets
-        </div>
-        {% if fleet_assets %}
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {% for asset in fleet_assets %}
-            {% set a_style = status_style(asset.status) %}
-            {% set target_id = asset.latest_run_id if asset.latest_run_id is not none else asset.asset_id %}
-            <a href="/inspect/{{ target_id }}" class="workbench-card p-4 {{ a_style.card_hover }} transition group space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-mono text-xs font-bold text-ink-primary truncate">{{ asset.asset_id }}</span>
-                    <span class="w-2 h-2 rounded-full shrink-0 {{ a_style.dot }}"></span>
-                </div>
-                <div class="text-xs font-medium {{ a_style.text }}">
-                    {% if asset.status %}
-                        {{ asset.status }}: {{ asset.fault_type }}
-                    {% else %}
-                        No diagnostic runs yet
-                    {% endif %}
-                </div>
-                <div class="text-[11px] text-ink-muted font-mono">
-                    {% if asset.corr is not none %}
-                        r = {{ '%.4f'|format(asset.corr) }}{% if asset.composite_score is not none %} · Score {{ '%.1f'|format(asset.composite_score) }}{% endif %}
-                    {% else %}
-                        {{ asset.voltage_rating or '—' }}
-                    {% endif %}
-                </div>
-                <div class="text-[11px] font-mono text-terracotta font-semibold group-hover:underline pt-1">Load Case &rarr;</div>
-            </a>
-            {% endfor %}
-        </div>
-        {% else %}
-        <div class="workbench-card p-6 text-center text-xs font-mono text-ink-muted">
-            No transformer assets registered yet.
-        </div>
-        {% endif %}
+            {% if fleet_assets %}
+            <div class="divide-y divide-border-subtle">
+                {% for asset in fleet_assets %}
+                {% set a_style = status_style(asset.status) %}
+                {% set target_id = asset.latest_run_id if asset.latest_run_id is not none else asset.asset_id %}
+                <a href="/inspect/{{ target_id }}" class="flex items-center justify-between gap-3 py-3.5 hover:bg-canvas-subtle/60 px-1.5 -mx-1.5 rounded transition group">
+                    <div class="min-w-0">
+                        <div class="font-mono text-xs font-semibold text-ink-primary truncate">{{ asset.asset_id }}</div>
+                        <div class="text-xs mt-0.5 truncate {{ a_style.text }}">
+                            {% if asset.status %}
+                                {{ asset.status }}: {{ asset.fault_type }}
+                            {% else %}
+                                No diagnostic runs yet
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="font-mono text-xs text-ink-secondary font-mono-num">
+                            {{ '%.1f'|format(asset.composite_score) if asset.composite_score is not none else (asset.voltage_rating or '—') }}
+                        </span>
+                        <span class="w-1.5 h-1.5 rounded-full {{ a_style.dot }}"></span>
+                        <span class="font-mono text-xs text-ink-muted group-hover:text-terracotta transition">&#8599;</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            <p class="text-xs text-ink-muted mt-4">Click any asset to inspect its latest Diagnostic Run.</p>
+            {% else %}
+            <div class="py-10 text-center text-xs font-mono text-ink-muted border-b border-border-subtle">
+                No transformer assets registered yet.
+            </div>
+            {% endif %}
+        </aside>
     </div>
 
 </div>
 
 {% endif %}
-
 {% endblock %}
 
 {% block extra_scripts %}
@@ -576,10 +445,8 @@
     const rawFreq = {{ freq | tojson if freq else '[]' }};
     const healthyData = {{ healthy | tojson if healthy else '[]' }};
     const faultyData = {{ faulty | tojson if faulty else '[]' }};
-
     const validFreqs = rawFreq.filter(f => f != null && !Number.isNaN(Number(f))).map(Number);
     const maxFreq = validFreqs.length > 0 ? Math.max(1000000, ...validFreqs) : 1000000;
-
     let chartInstance = null;
 
     function formatHz(val) {
@@ -590,20 +457,65 @@
         return f.toFixed(0) + ' Hz';
     }
 
-    function getChartThemeColors(isDark) {
+    function getChartPalette() {
+        const s = getComputedStyle(document.documentElement);
         return {
-            grid: isDark ? '#2C2C38' : '#E8E3DA',
-            text: isDark ? '#7E7B74' : '#8D877E',
-            title: isDark ? '#B4B0A7' : '#5C5852',
-            tooltipBg: isDark ? '#141417' : '#1F1E1D',
-            tooltipBorder: isDark ? '#363644' : '#E8E3DA'
+            grid: s.getPropertyValue('--grid-line').trim() || '#ECEBE6',
+            marker: s.getPropertyValue('--grid-major').trim() || '#DEDCD5',
+            zoneMf: s.getPropertyValue('--zone-mf').trim() || 'rgba(20,20,19,0.025)',
+            text: s.getPropertyValue('--ink-muted').trim() || '#76756F',
+            title: s.getPropertyValue('--ink-secondary').trim() || '#52524E',
+            tooltipBg: s.getPropertyValue('--tip-bg').trim() || '#141413',
+            tooltipText: s.getPropertyValue('--tip-text').trim() || '#F7F7F5',
+            tooltipBorder: s.getPropertyValue('--tip-border').trim() || '#2B2B27',
+            sage: s.getPropertyValue('--sage').trim() || '#1E6042',
+            accent: s.getPropertyValue('--terracotta').trim() || '#C45D3E',
+            amber: s.getPropertyValue('--ochre').trim() || '#9C5700',
         };
     }
 
-    window.syncChartTheme = function(theme) {
+    const subbandZonePlugin = {
+        id: 'subbandZones',
+        beforeDraw(chart) {
+            const { ctx, chartArea, scales } = chart;
+            if (!chartArea || !scales.x) return;
+            const pal = getChartPalette();
+            const xScale = scales.x;
+            const x2k = xScale.getPixelForValue(2000);
+            const x100k = xScale.getPixelForValue(100000);
+            ctx.save();
+            const mfLeft = Math.max(chartArea.left, x2k);
+            const mfRight = Math.min(chartArea.right, x100k);
+            if (mfRight > mfLeft) {
+                ctx.fillStyle = pal.zoneMf;
+                ctx.fillRect(mfLeft, chartArea.top, mfRight - mfLeft, chartArea.bottom - chartArea.top);
+            }
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = pal.marker;
+            ctx.lineWidth = 1.1;
+            ctx.font = '500 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = pal.text;
+            [2000, 100000].forEach(freq => {
+                const px = xScale.getPixelForValue(freq);
+                if (px >= chartArea.left && px <= chartArea.right) {
+                    ctx.beginPath();
+                    ctx.moveTo(px, chartArea.top);
+                    ctx.lineTo(px, chartArea.bottom);
+                    ctx.stroke();
+                    ctx.fillText(freq === 2000 ? '2 kHz' : '100 kHz', px, chartArea.top - 8);
+                }
+            });
+            ctx.restore();
+        }
+    };
+
+    window.syncChartTheme = function() {
         if (!chartInstance) return;
-        const isDark = theme === 'dark';
-        const colors = getChartThemeColors(isDark);
+        const colors = getChartPalette();
+        chartInstance.data.datasets[0].borderColor = colors.sage;
+        chartInstance.data.datasets[1].borderColor = colors.accent;
+        chartInstance.data.datasets[2].borderColor = colors.amber;
         chartInstance.options.scales.x.grid.color = colors.grid;
         chartInstance.options.scales.x.ticks.color = colors.text;
         chartInstance.options.scales.x.title.color = colors.title;
@@ -611,16 +523,39 @@
         chartInstance.options.scales.y.ticks.color = colors.text;
         chartInstance.options.scales.y.title.color = colors.title;
         chartInstance.options.plugins.tooltip.backgroundColor = colors.tooltipBg;
+        chartInstance.options.plugins.tooltip.titleColor = colors.tooltipText;
+        chartInstance.options.plugins.tooltip.bodyColor = colors.tooltipText;
         chartInstance.options.plugins.tooltip.borderColor = colors.tooltipBorder;
-        chartInstance.update();
+        chartInstance.update('none');
     };
+
+    function progressiveAnimationConfig(pointCount) {
+        const totalMs = 950;
+        const delayBetween = pointCount > 1 ? totalMs / pointCount : 0;
+        return {
+            x: {
+                type: 'number',
+                easing: 'linear',
+                duration: delayBetween,
+                from: NaN,
+                delay(ctx) {
+                    if (ctx.type !== 'data' || ctx.xStarted) return 0;
+                    ctx.xStarted = true;
+                    return ctx.index * delayBetween + ctx.datasetIndex * 90;
+                }
+            },
+            y: {
+                type: 'number',
+                duration: 240
+            }
+        };
+    }
 
     document.addEventListener("DOMContentLoaded", function() {
         const ctx = document.getElementById('workbenchBodeChart');
         if (!ctx || rawFreq.length === 0) return;
 
-        const isDark = document.documentElement.classList.contains('dark');
-        const themeColors = getChartThemeColors(isDark);
+        const themeColors = getChartPalette();
 
         // Null-safe residual |ΔdB| dataset so partial-coverage sweeps never coerce missing values to 0
         const deltaData = faultyData.map((val, idx) => {
@@ -636,42 +571,43 @@
                     {
                         label: 'Healthy Baseline',
                         data: healthyData,
-                        borderColor: '#246B49',
-                        backgroundColor: 'rgba(36, 107, 73, 0.04)',
+                        borderColor: themeColors.sage,
                         borderWidth: 2,
                         pointRadius: 0,
-                        pointHoverRadius: 6,
-                        tension: 0.25,
-                        borderDash: [5, 4],
+                        pointHoverRadius: 5,
+                        tension: 0.22,
+                        borderDash: [5, 3],
                         spanGaps: false
                     },
                     {
                         label: 'Test Sweep',
                         data: faultyData,
-                        borderColor: '#CC785C',
-                        backgroundColor: 'rgba(204, 120, 92, 0.08)',
-                        borderWidth: 2.2,
+                        borderColor: themeColors.accent,
+                        borderWidth: 2,
                         pointRadius: 0,
-                        pointHoverRadius: 6,
-                        tension: 0.25,
+                        pointHoverRadius: 5,
+                        tension: 0.22,
                         spanGaps: false
                     },
                     {
                         label: '|ΔdB| Residual',
                         data: deltaData,
-                        borderColor: '#A25807',
-                        backgroundColor: 'rgba(162, 88, 7, 0.06)',
-                        borderWidth: 1.5,
+                        borderColor: themeColors.amber,
+                        borderWidth: 1.8,
                         pointRadius: 0,
                         pointHoverRadius: 5,
-                        hidden: true,
+                        tension: 0.18,
+                        hidden: false,
                         spanGaps: false
                     }
                 ]
             },
+            plugins: [subbandZonePlugin],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                layout: { padding: { top: 22 } },
+                animation: progressiveAnimationConfig(rawFreq.length),
                 interaction: {
                     mode: 'index',
                     intersect: false
@@ -682,7 +618,7 @@
                         const f = rawFreq[index];
                         const h = healthyData[index];
                         const t = faultyData[index];
-                        const d = (h != null && t != null) ? (t - h).toFixed(2) + ' dB' : '—';
+                        const d = (h != null && t != null) ? Math.abs(t - h).toFixed(2) + ' dB' : '—';
 
                         document.getElementById('hudFreq').textContent = formatHz(f);
                         document.getElementById('hudHealthy').textContent = h != null ? Number(h).toFixed(2) + ' dB' : '—';
@@ -694,15 +630,15 @@
                     legend: { display: false },
                     tooltip: {
                         backgroundColor: themeColors.tooltipBg,
-                        titleColor: '#FAF8F5',
-                        bodyColor: '#FAF8F5',
+                        titleColor: themeColors.tooltipText,
+                        bodyColor: themeColors.tooltipText,
                         borderColor: themeColors.tooltipBorder,
                         borderWidth: 1,
                         padding: 10,
-                        titleFont: { family: 'JetBrains Mono', size: 12 },
+                        titleFont: { family: 'JetBrains Mono', size: 11 },
                         bodyFont: { family: 'JetBrains Mono', size: 11 },
                         callbacks: {
-                            title: (items) => formatHz(items[0].label),
+                            title: (items) => formatHz(items[0]?.parsed?.x ?? rawFreq[items[0]?.dataIndex]),
                             label: (item) => {
                                 const y = item.parsed?.y;
                                 return y != null ? ` ${item.dataset.label}: ${Number(y).toFixed(2)} dB` : ` ${item.dataset.label}: —`;
@@ -719,18 +655,15 @@
                             display: true,
                             text: 'Frequency (Hz) — Logarithmic Grid',
                             color: themeColors.title,
-                            font: { family: 'Source Sans 3', size: 11, weight: '500' }
+                            font: { family: 'IBM Plex Sans', size: 11, weight: '500' }
                         },
-                        grid: {
-                            color: themeColors.grid,
-                            drawBorder: false
-                        },
+                        grid: { color: themeColors.grid },
                         ticks: {
                             color: themeColors.text,
                             font: { family: 'JetBrains Mono', size: 10 },
                             callback: function(value) {
-                                if ([20, 100, 1000, 10000, 100000, 1000000].includes(value)) {
-                                    return value >= 1000000 ? (value / 1000000) + 'M' : (value >= 1000 ? (value / 1000) + 'k' : value);
+                                if ([20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000].includes(value)) {
+                                    return value >= 1000000 ? (value / 1000000) + ' MHz' : (value >= 1000 ? (value / 1000) + ' kHz' : value + ' Hz');
                                 }
                                 return null;
                             }
@@ -739,17 +672,15 @@
                     y: {
                         title: {
                             display: true,
-                            text: 'Transfer Function Magnitude (dB)',
+                            text: 'Magnitude (dB)',
                             color: themeColors.title,
-                            font: { family: 'Source Sans 3', size: 11, weight: '500' }
+                            font: { family: 'IBM Plex Sans', size: 11, weight: '500' }
                         },
-                        grid: {
-                            color: themeColors.grid,
-                            drawBorder: false
-                        },
+                        grid: { color: themeColors.grid },
                         ticks: {
                             color: themeColors.text,
-                            font: { family: 'JetBrains Mono', size: 10 }
+                            font: { family: 'JetBrains Mono', size: 10 },
+                            callback: function(v) { return v + ' dB'; }
                         }
                     }
                 }
@@ -757,64 +688,79 @@
         });
     });
 
+    function replaySweep() {
+        if (!chartInstance) return;
+        chartInstance.data.datasets.forEach(function(_, i) {
+            const meta = chartInstance.getDatasetMeta(i);
+            meta.data.forEach(function(pt) { pt.skip = false; });
+        });
+        chartInstance.reset();
+        chartInstance.update();
+    }
+
     function setBandZoom(band) {
         if (!chartInstance) return;
-
-        const zoomButtons = ['btnZoomFull', 'btnZoomLow', 'btnZoomMid', 'btnZoomHigh'];
-        zoomButtons.forEach(id => {
+        ['btnZoomFull', 'btnZoomLow', 'btnZoomMid', 'btnZoomHigh'].forEach(id => {
             const btn = document.getElementById(id);
-            if (btn) {
-                btn.className = "px-2.5 py-1 rounded text-ink-secondary hover:text-ink-primary transition";
-            }
+            if (btn) btn.classList.remove('active');
         });
-
         if (band === 'low') {
             chartInstance.options.scales.x.min = 20;
             chartInstance.options.scales.x.max = 2000;
-            document.getElementById('btnZoomLow').className = "px-2.5 py-1 rounded font-medium bg-surface text-ink-primary shadow-soft-xs";
+            document.getElementById('btnZoomLow').classList.add('active');
         } else if (band === 'mid') {
             chartInstance.options.scales.x.min = 2000;
             chartInstance.options.scales.x.max = 100000;
-            document.getElementById('btnZoomMid').className = "px-2.5 py-1 rounded font-medium bg-surface text-ink-primary shadow-soft-xs";
+            document.getElementById('btnZoomMid').classList.add('active');
         } else if (band === 'high') {
             chartInstance.options.scales.x.min = 100000;
             chartInstance.options.scales.x.max = maxFreq;
-            document.getElementById('btnZoomHigh').className = "px-2.5 py-1 rounded font-medium bg-surface text-ink-primary shadow-soft-xs";
+            document.getElementById('btnZoomHigh').classList.add('active');
         } else {
             chartInstance.options.scales.x.min = 20;
             chartInstance.options.scales.x.max = maxFreq;
-            document.getElementById('btnZoomFull').className = "px-2.5 py-1 rounded font-medium bg-surface text-ink-primary shadow-soft-xs";
+            document.getElementById('btnZoomFull').classList.add('active');
         }
         chartInstance.update();
     }
 
+    // Selective trace toggle: never redraws already-visible lines
     function toggleTrace(datasetIndex, btn) {
         if (!chartInstance) return;
         const meta = chartInstance.getDatasetMeta(datasetIndex);
         meta.hidden = !meta.hidden;
-        chartInstance.update();
-
-        if (meta.hidden) {
-            btn.classList.add('opacity-40');
-        } else {
-            btn.classList.remove('opacity-40');
-        }
+        btn.classList.toggle('active', !meta.hidden);
+        chartInstance.update('none');
     }
 
     function toggleResidualTrace(btn) {
         if (!chartInstance) return;
         const meta = chartInstance.getDatasetMeta(2);
         meta.hidden = !meta.hidden;
-        chartInstance.update();
-
-        if (meta.hidden) {
-            btn.classList.remove('border-ochre-border', 'bg-ochre-tint', 'text-ochre', 'font-medium');
-            btn.classList.add('border-border-subtle', 'bg-surface', 'text-ink-muted');
-        } else {
-            btn.classList.remove('border-border-subtle', 'bg-surface', 'text-ink-muted');
-            btn.classList.add('border-ochre-border', 'bg-ochre-tint', 'text-ochre', 'font-medium');
-        }
+        btn.classList.toggle('active', !meta.hidden);
+        chartInstance.update('none');
     }
+</script>
+{% else %}
+<script>
+    (function() {
+        const dz = document.getElementById('standbyDropzone');
+        const input = document.getElementById('workbenchDropzoneInput');
+        if (!dz || !input) return;
+        ['dragenter', 'dragover'].forEach(function(ev) {
+            dz.addEventListener(ev, function(e) { e.preventDefault(); dz.classList.add('drag-over'); });
+        });
+        ['dragleave', 'drop'].forEach(function(ev) {
+            dz.addEventListener(ev, function(e) { e.preventDefault(); dz.classList.remove('drag-over'); });
+        });
+        dz.addEventListener('drop', function(e) {
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                input.files = e.dataTransfer.files;
+                document.getElementById('standbyFileName').textContent = e.dataTransfer.files[0].name;
+                document.getElementById('standbySubmitBtn').disabled = false;
+            }
+        });
+    })();
 </script>
 {% endif %}
 {% endblock %}
