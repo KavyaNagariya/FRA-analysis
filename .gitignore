@@ -72,6 +72,9 @@ FRA_AI_Data/scratch/
 *.db-journal
 *.sqlite*
 
+# Generated PDF reports
+reports/*.pdf
+
 # Local workspace, planning, and notebook folders
 .obsidian/
 .impeccable/
